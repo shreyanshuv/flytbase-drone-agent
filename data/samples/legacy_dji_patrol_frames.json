@@ -1,0 +1,46 @@
+[
+  {
+    "t": 0,
+    "description": "Main gate closed, no activity"
+  },
+  {
+    "t": 110,
+    "description": "Grey Hyundai Creta parked on driveway"
+  },
+  {
+    "t": 210,
+    "description": "Garage side door open; ladder leaning against garage wall"
+  },
+  {
+    "t": 360,
+    "description": "Man in dark jacket crouching near backyard wall"
+  },
+  {
+    "t": 480,
+    "description": "Man in dark jacket crouching near backyard wall"
+  },
+  {
+    "t": 600,
+    "description": "Man in dark jacket standing near backyard wall, looking at house windows"
+  },
+  {
+    "t": 780,
+    "description": "Man in dark jacket standing near backyard wall"
+  },
+  {
+    "t": 990,
+    "description": "Man in dark jacket standing near backyard wall"
+  },
+  {
+    "t": 1060,
+    "description": "Man in dark jacket walking toward north perimeter"
+  },
+  {
+    "t": 1110,
+    "description": "Man in dark jacket climbing north perimeter wall"
+  },
+  {
+    "t": 1180,
+    "description": "Main gate clear, no activity"
+  }
+]

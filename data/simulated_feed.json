@@ -1,0 +1,1106 @@
+[
+  {
+    "frame_id": 1,
+    "ts": "2026-12-14T06:00:00",
+    "description": "Drone launched from dock; property quiet",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "dock",
+      "lat": 18.520786,
+      "lon": 73.856872,
+      "altitude_m": 37.5,
+      "battery_pct": 100.0,
+      "wind_mps": 3.8,
+      "heading_deg": 26.0
+    }
+  },
+  {
+    "frame_id": 2,
+    "ts": "2026-12-14T06:20:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520403,
+      "lon": 73.856689,
+      "altitude_m": 37.7,
+      "battery_pct": 70.0,
+      "wind_mps": 1.7,
+      "heading_deg": 182.0
+    }
+  },
+  {
+    "frame_id": 3,
+    "ts": "2026-12-14T06:40:00",
+    "description": "Driveway clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.520513,
+      "lon": 73.856995,
+      "altitude_m": 35.4,
+      "battery_pct": 40.0,
+      "wind_mps": 1.7,
+      "heading_deg": 33.0
+    }
+  },
+  {
+    "frame_id": 4,
+    "ts": "2026-12-14T07:00:00",
+    "description": "Garage clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520694,
+      "lon": 73.857326,
+      "altitude_m": 32.7,
+      "battery_pct": 77.5,
+      "wind_mps": 1.9,
+      "heading_deg": 80.0
+    }
+  },
+  {
+    "frame_id": 5,
+    "ts": "2026-12-14T07:20:00",
+    "description": "Backyard clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.52101,
+      "lon": 73.857636,
+      "altitude_m": 32.1,
+      "battery_pct": 47.5,
+      "wind_mps": 3.5,
+      "heading_deg": 142.0
+    }
+  },
+  {
+    "frame_id": 6,
+    "ts": "2026-12-14T07:45:00",
+    "description": "Blue Ford F150 pickup truck entering through main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520438,
+      "lon": 73.856664,
+      "altitude_m": 34.2,
+      "battery_pct": 77.5,
+      "wind_mps": 4.5,
+      "heading_deg": 104.0
+    }
+  },
+  {
+    "frame_id": 7,
+    "ts": "2026-12-14T07:46:00",
+    "description": "Blue Ford F150 pickup truck moving along driveway",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.520522,
+      "lon": 73.856969,
+      "altitude_m": 37.0,
+      "battery_pct": 76.0,
+      "wind_mps": 2.6,
+      "heading_deg": 293.0
+    }
+  },
+  {
+    "frame_id": 8,
+    "ts": "2026-12-14T07:48:00",
+    "description": "Blue Ford F150 pickup truck parked at garage; man in grey jacket walking to house",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520674,
+      "lon": 73.857307,
+      "altitude_m": 38.0,
+      "battery_pct": 73.0,
+      "wind_mps": 3.7,
+      "heading_deg": 134.0
+    }
+  },
+  {
+    "frame_id": 9,
+    "ts": "2026-12-14T08:10:00",
+    "description": "White Honda City sedan exiting through main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520404,
+      "lon": 73.856665,
+      "altitude_m": 36.2,
+      "battery_pct": 40.0,
+      "wind_mps": 1.7,
+      "heading_deg": 74.0
+    }
+  },
+  {
+    "frame_id": 10,
+    "ts": "2026-12-14T08:40:00",
+    "description": "North perimeter fence intact, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": 18.521314,
+      "lon": 73.857194,
+      "altitude_m": 33.4,
+      "battery_pct": 62.5,
+      "wind_mps": 2.6,
+      "heading_deg": 210.0
+    }
+  },
+  {
+    "frame_id": 11,
+    "ts": "2026-12-14T09:00:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520396,
+      "lon": 73.856684,
+      "altitude_m": 32.0,
+      "battery_pct": 100.0,
+      "wind_mps": 4.3,
+      "heading_deg": 251.0
+    }
+  },
+  {
+    "frame_id": 12,
+    "ts": "2026-12-14T09:30:00",
+    "description": "White delivery van stopped at main gate; person in brown uniform carrying package",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.52038,
+      "lon": 73.856706,
+      "altitude_m": 33.4,
+      "battery_pct": 55.0,
+      "wind_mps": 3.3,
+      "heading_deg": 314.0
+    }
+  },
+  {
+    "frame_id": 13,
+    "ts": "2026-12-14T09:34:00",
+    "description": "White delivery van exiting main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520418,
+      "lon": 73.856683,
+      "altitude_m": 36.3,
+      "battery_pct": 49.0,
+      "wind_mps": 4.9,
+      "heading_deg": 42.0
+    }
+  },
+  {
+    "frame_id": 14,
+    "ts": "2026-12-14T10:15:00",
+    "description": "Dog running in backyard",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.520993,
+      "lon": 73.857621,
+      "altitude_m": 38.0,
+      "battery_pct": 55.0,
+      "wind_mps": 2.0,
+      "heading_deg": 176.0
+    }
+  },
+  {
+    "frame_id": 15,
+    "ts": "2026-12-14T10:40:00",
+    "description": "Driveway clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.520513,
+      "lon": 73.857013,
+      "altitude_m": 37.0,
+      "battery_pct": 85.0,
+      "wind_mps": 4.2,
+      "heading_deg": 206.0
+    }
+  },
+  {
+    "frame_id": 16,
+    "ts": "2026-12-14T11:00:00",
+    "description": "Garage clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.52073,
+      "lon": 73.857285,
+      "altitude_m": 34.1,
+      "battery_pct": 55.0,
+      "wind_mps": 3.9,
+      "heading_deg": 213.0
+    }
+  },
+  {
+    "frame_id": 17,
+    "ts": "2026-12-14T11:20:00",
+    "description": "Backyard clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.521006,
+      "lon": 73.857596,
+      "altitude_m": 32.1,
+      "battery_pct": 92.5,
+      "wind_mps": 4.4,
+      "heading_deg": 339.0
+    }
+  },
+  {
+    "frame_id": 18,
+    "ts": "2026-12-14T11:40:00",
+    "description": "North perimeter fence intact, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": 18.521298,
+      "lon": 73.857213,
+      "altitude_m": 32.7,
+      "battery_pct": 62.5,
+      "wind_mps": 1.7,
+      "heading_deg": 252.0
+    }
+  },
+  {
+    "frame_id": 19,
+    "ts": "2026-12-14T12:00:00",
+    "description": "Blue Ford F150 truck parked at garage",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520712,
+      "lon": 73.857339,
+      "altitude_m": 35.4,
+      "battery_pct": 100.0,
+      "wind_mps": 4.4,
+      "heading_deg": 102.0
+    }
+  },
+  {
+    "frame_id": 20,
+    "ts": "2026-12-14T12:20:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520391,
+      "lon": 73.856713,
+      "altitude_m": 37.7,
+      "battery_pct": 70.0,
+      "wind_mps": 1.6,
+      "heading_deg": 166.0
+    }
+  },
+  {
+    "frame_id": 21,
+    "ts": "2026-12-14T12:40:00",
+    "description": "Driveway clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.520523,
+      "lon": 73.856969,
+      "altitude_m": 37.5,
+      "battery_pct": 40.0,
+      "wind_mps": 1.7,
+      "heading_deg": 276.0
+    }
+  },
+  {
+    "frame_id": 22,
+    "ts": "2026-12-14T13:05:00",
+    "description": "Red Maruti Swift hatchback slowing near main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.52037,
+      "lon": 73.85668,
+      "altitude_m": 35.0,
+      "battery_pct": 70.0,
+      "wind_mps": 2.9,
+      "heading_deg": 313.0
+    }
+  },
+  {
+    "frame_id": 23,
+    "ts": "2026-12-14T13:40:00",
+    "description": "Red Maruti Swift hatchback parked along north perimeter road",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": 18.521266,
+      "lon": 73.857196,
+      "altitude_m": 32.5,
+      "battery_pct": 85.0,
+      "wind_mps": 3.4,
+      "heading_deg": 317.0
+    }
+  },
+  {
+    "frame_id": 24,
+    "ts": "2026-12-14T14:10:00",
+    "description": "Blue Ford F150 pickup truck exiting through main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520426,
+      "lon": 73.856729,
+      "altitude_m": 32.3,
+      "battery_pct": 40.0,
+      "wind_mps": 2.5,
+      "heading_deg": 149.0
+    }
+  },
+  {
+    "frame_id": 25,
+    "ts": "2026-12-14T14:40:00",
+    "description": "Garage clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520689,
+      "lon": 73.857331,
+      "altitude_m": 34.6,
+      "battery_pct": 62.5,
+      "wind_mps": 4.9,
+      "heading_deg": 54.0
+    }
+  },
+  {
+    "frame_id": 26,
+    "ts": "2026-12-14T15:00:00",
+    "description": "Backyard clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.520974,
+      "lon": 73.857579,
+      "altitude_m": 37.3,
+      "battery_pct": 100.0,
+      "wind_mps": 2.3,
+      "heading_deg": 174.0
+    }
+  },
+  {
+    "frame_id": 27,
+    "ts": "2026-12-14T15:20:00",
+    "description": "North perimeter fence intact, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": 18.521307,
+      "lon": 73.857181,
+      "altitude_m": 37.9,
+      "battery_pct": 70.0,
+      "wind_mps": 1.5,
+      "heading_deg": 150.0
+    }
+  },
+  {
+    "frame_id": 28,
+    "ts": "2026-12-14T15:40:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.52039,
+      "lon": 73.856705,
+      "altitude_m": 35.8,
+      "battery_pct": 22,
+      "wind_mps": 4.8,
+      "heading_deg": 248.0
+    }
+  },
+  {
+    "frame_id": 29,
+    "ts": "2026-12-14T15:42:00",
+    "description": "Driveway clear, drone heading back to dock",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.520551,
+      "lon": 73.857009,
+      "altitude_m": 33.0,
+      "battery_pct": 14,
+      "wind_mps": 3.9,
+      "heading_deg": 19.0
+    }
+  },
+  {
+    "frame_id": 30,
+    "ts": "2026-12-14T15:50:00",
+    "description": "Drone docked for charging",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "dock",
+      "lat": 18.520832,
+      "lon": 73.856922,
+      "altitude_m": 0,
+      "battery_pct": 15,
+      "wind_mps": 4.6,
+      "heading_deg": 286.0
+    }
+  },
+  {
+    "frame_id": 31,
+    "ts": "2026-12-14T16:30:00",
+    "description": "Garage roof clear",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520691,
+      "lon": 73.857292,
+      "altitude_m": 72,
+      "battery_pct": 100.0,
+      "wind_mps": 1.9,
+      "heading_deg": 228.0
+    }
+  },
+  {
+    "frame_id": 32,
+    "ts": "2026-12-14T17:00:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520365,
+      "lon": 73.856665,
+      "altitude_m": 36.7,
+      "battery_pct": 55.0,
+      "wind_mps": 2.2,
+      "heading_deg": 58.0
+    }
+  },
+  {
+    "frame_id": 33,
+    "ts": "2026-12-14T17:20:00",
+    "description": "Red Maruti Swift hatchback passing main gate slowly",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520387,
+      "lon": 73.856664,
+      "altitude_m": 38.0,
+      "battery_pct": 92.5,
+      "wind_mps": 1.5,
+      "heading_deg": 54.0
+    }
+  },
+  {
+    "frame_id": 34,
+    "ts": "2026-12-14T17:40:00",
+    "description": "Driveway clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.520518,
+      "lon": 73.856989,
+      "altitude_m": 36.6,
+      "battery_pct": 62.5,
+      "wind_mps": 1.6,
+      "heading_deg": 314.0
+    }
+  },
+  {
+    "frame_id": 35,
+    "ts": "2026-12-14T18:00:00",
+    "description": "Garage clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520709,
+      "lon": 73.857272,
+      "altitude_m": 33.7,
+      "battery_pct": 100.0,
+      "wind_mps": 2.4,
+      "heading_deg": 125.0
+    }
+  },
+  {
+    "frame_id": 36,
+    "ts": "2026-12-14T18:20:00",
+    "description": "Blue Ford F150 pickup truck entering through main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520389,
+      "lon": 73.85667,
+      "altitude_m": 32.0,
+      "battery_pct": 70.0,
+      "wind_mps": 4.5,
+      "heading_deg": 357.0
+    }
+  },
+  {
+    "frame_id": 37,
+    "ts": "2026-12-14T18:22:00",
+    "description": "Blue Ford F150 pickup truck parked at garage",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520697,
+      "lon": 73.857299,
+      "altitude_m": 33.1,
+      "battery_pct": 67.0,
+      "wind_mps": 1.8,
+      "heading_deg": 37.0
+    }
+  },
+  {
+    "frame_id": 38,
+    "ts": "2026-12-14T18:40:00",
+    "description": "Backyard clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.520987,
+      "lon": 73.857581,
+      "altitude_m": 35.9,
+      "battery_pct": 40.0,
+      "wind_mps": 4.4,
+      "heading_deg": 58.0
+    }
+  },
+  {
+    "frame_id": 39,
+    "ts": "2026-12-14T19:00:00",
+    "description": "Main gate clear, trees swaying strongly",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520362,
+      "lon": 73.856736,
+      "altitude_m": 37.9,
+      "battery_pct": 77.5,
+      "wind_mps": 12.5,
+      "heading_deg": 53.0
+    }
+  },
+  {
+    "frame_id": 40,
+    "ts": "2026-12-14T19:20:00",
+    "description": "North perimeter fence intact, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": 18.521303,
+      "lon": 73.857162,
+      "altitude_m": 37.2,
+      "battery_pct": 47.5,
+      "wind_mps": 3.3,
+      "heading_deg": 351.0
+    }
+  },
+  {
+    "frame_id": 41,
+    "ts": "2026-12-14T19:40:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520429,
+      "lon": 73.856716,
+      "altitude_m": 34.5,
+      "battery_pct": 85.0,
+      "wind_mps": 2.4,
+      "heading_deg": 132.0
+    }
+  },
+  {
+    "frame_id": 42,
+    "ts": "2026-12-14T20:00:00",
+    "description": "Driveway clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.520523,
+      "lon": 73.857022,
+      "altitude_m": 32.3,
+      "battery_pct": 55.0,
+      "wind_mps": 3.4,
+      "heading_deg": 280.0
+    }
+  },
+  {
+    "frame_id": 43,
+    "ts": "2026-12-14T20:20:00",
+    "description": "Garage clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520686,
+      "lon": 73.857278,
+      "altitude_m": 32.5,
+      "battery_pct": 92.5,
+      "wind_mps": 4.3,
+      "heading_deg": 354.0
+    }
+  },
+  {
+    "frame_id": 44,
+    "ts": "2026-12-14T20:40:00",
+    "description": "Backyard clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.521028,
+      "lon": 73.857624,
+      "altitude_m": 35.1,
+      "battery_pct": 62.5,
+      "wind_mps": 4.4,
+      "heading_deg": 266.0
+    }
+  },
+  {
+    "frame_id": 45,
+    "ts": "2026-12-14T21:00:00",
+    "description": "North perimeter fence intact, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": 18.521278,
+      "lon": 73.857201,
+      "altitude_m": 37.6,
+      "battery_pct": 100.0,
+      "wind_mps": 2.7,
+      "heading_deg": 10.0
+    }
+  },
+  {
+    "frame_id": 46,
+    "ts": "2026-12-14T21:30:00",
+    "description": "Security guard in uniform patrolling main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520362,
+      "lon": 73.856682,
+      "altitude_m": 37.7,
+      "battery_pct": 55.0,
+      "wind_mps": 2.4,
+      "heading_deg": 249.0
+    }
+  },
+  {
+    "frame_id": 47,
+    "ts": "2026-12-14T21:40:00",
+    "description": "Security guard in uniform standing at main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520437,
+      "lon": 73.856696,
+      "altitude_m": 35.4,
+      "battery_pct": 40.0,
+      "wind_mps": 4.8,
+      "heading_deg": 355.0
+    }
+  },
+  {
+    "frame_id": 48,
+    "ts": "2026-12-14T21:50:00",
+    "description": "Security guard in uniform standing at main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520436,
+      "lon": 73.856689,
+      "altitude_m": 32.7,
+      "battery_pct": 92.5,
+      "wind_mps": 2.3,
+      "heading_deg": 81.0
+    }
+  },
+  {
+    "frame_id": 49,
+    "ts": "2026-12-14T22:20:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520376,
+      "lon": 73.856676,
+      "altitude_m": 32.1,
+      "battery_pct": 47.5,
+      "wind_mps": 3.7,
+      "heading_deg": 323.0
+    }
+  },
+  {
+    "frame_id": 50,
+    "ts": "2026-12-14T22:40:00",
+    "description": "Black SUV with tinted windows stopped at main gate, engine running",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520427,
+      "lon": 73.856698,
+      "altitude_m": 34.2,
+      "battery_pct": 85.0,
+      "wind_mps": 3.8,
+      "heading_deg": 287.0
+    }
+  },
+  {
+    "frame_id": 51,
+    "ts": "2026-12-14T22:47:00",
+    "description": "Black SUV exiting, driving away from main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520367,
+      "lon": 73.856713,
+      "altitude_m": 37.0,
+      "battery_pct": 74.5,
+      "wind_mps": 4.7,
+      "heading_deg": 281.0
+    }
+  },
+  {
+    "frame_id": 52,
+    "ts": "2026-12-14T23:20:00",
+    "description": "Driveway clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.52057,
+      "lon": 73.856998,
+      "altitude_m": 38.0,
+      "battery_pct": 92.5,
+      "wind_mps": 2.1,
+      "heading_deg": 283.0
+    }
+  },
+  {
+    "frame_id": 53,
+    "ts": "2026-12-14T23:50:00",
+    "description": "Person in black hoodie standing near main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520387,
+      "lon": 73.856724,
+      "altitude_m": 36.2,
+      "battery_pct": 47.5,
+      "wind_mps": 4.9,
+      "heading_deg": 142.0
+    }
+  },
+  {
+    "frame_id": 54,
+    "ts": "2026-12-14T23:53:00",
+    "description": "Person in black hoodie standing near main gate, looking at gate lock",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520392,
+      "lon": 73.856736,
+      "altitude_m": 33.3,
+      "battery_pct": 43.0,
+      "wind_mps": 4.0,
+      "heading_deg": 61.0
+    }
+  },
+  {
+    "frame_id": 55,
+    "ts": "2026-12-14T23:56:00",
+    "description": "Person in black hoodie walking along main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.52037,
+      "lon": 73.856672,
+      "altitude_m": 32.0,
+      "battery_pct": 38.5,
+      "wind_mps": 4.7,
+      "heading_deg": 290.0
+    }
+  },
+  {
+    "frame_id": 56,
+    "ts": "2026-12-15T00:01:00",
+    "description": "Person in black hoodie standing near main gate",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520372,
+      "lon": 73.856726,
+      "altitude_m": 33.4,
+      "battery_pct": 98.5,
+      "wind_mps": 4.9,
+      "heading_deg": 236.0
+    }
+  },
+  {
+    "frame_id": 57,
+    "ts": "2026-12-15T00:04:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520388,
+      "lon": 73.856704,
+      "altitude_m": 36.3,
+      "battery_pct": 94.0,
+      "wind_mps": 2.0,
+      "heading_deg": 5.0
+    }
+  },
+  {
+    "frame_id": 58,
+    "ts": "2026-12-15T00:20:00",
+    "description": "Garage clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520738,
+      "lon": 73.857312,
+      "altitude_m": 38.0,
+      "battery_pct": 70.0,
+      "wind_mps": 3.3,
+      "heading_deg": 335.0
+    }
+  },
+  {
+    "frame_id": 59,
+    "ts": "2026-12-15T00:40:00",
+    "description": "Backyard clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.520995,
+      "lon": 73.85763,
+      "altitude_m": 36.9,
+      "battery_pct": 40.0,
+      "wind_mps": 4.4,
+      "heading_deg": 76.0
+    }
+  },
+  {
+    "frame_id": 60,
+    "ts": "2026-12-15T01:00:00",
+    "description": "North perimeter fence intact, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": 18.52128,
+      "lon": 73.857183,
+      "altitude_m": 34.1,
+      "battery_pct": 77.5,
+      "wind_mps": 2.3,
+      "heading_deg": 211.0
+    }
+  },
+  {
+    "frame_id": 61,
+    "ts": "2026-12-15T01:30:00",
+    "description": "Person in black hoodie climbing north perimeter fence",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": 18.521281,
+      "lon": 73.857194,
+      "altitude_m": 32.1,
+      "battery_pct": 100.0,
+      "wind_mps": 2.0,
+      "heading_deg": 327.0
+    }
+  },
+  {
+    "frame_id": 62,
+    "ts": "2026-12-15T01:32:00",
+    "description": "Person in black hoodie walking in backyard",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.520988,
+      "lon": 73.857597,
+      "altitude_m": 32.8,
+      "battery_pct": 97.0,
+      "wind_mps": 3.5,
+      "heading_deg": 325.0
+    }
+  },
+  {
+    "frame_id": 63,
+    "ts": "2026-12-15T01:40:00",
+    "description": "Backyard clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "backyard",
+      "lat": 18.520994,
+      "lon": 73.857633,
+      "altitude_m": 35.5,
+      "battery_pct": 85.0,
+      "wind_mps": 3.3,
+      "heading_deg": 191.0
+    }
+  },
+  {
+    "frame_id": 64,
+    "ts": "2026-12-15T02:00:00",
+    "description": "Main gate clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.520402,
+      "lon": 73.856661,
+      "altitude_m": 37.8,
+      "battery_pct": 55.0,
+      "wind_mps": 3.0,
+      "heading_deg": 66.0
+    }
+  },
+  {
+    "frame_id": 65,
+    "ts": "2026-12-15T02:20:00",
+    "description": "Driveway clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "driveway",
+      "lat": 18.52051,
+      "lon": 73.857024,
+      "altitude_m": 37.5,
+      "battery_pct": 92.5,
+      "wind_mps": 2.1,
+      "heading_deg": 170.0
+    }
+  },
+  {
+    "frame_id": 66,
+    "ts": "2026-12-15T02:40:00",
+    "description": "Garage clear, no activity",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520718,
+      "lon": 73.857305,
+      "altitude_m": 34.9,
+      "battery_pct": 62.5,
+      "wind_mps": 2.6,
+      "heading_deg": 186.0
+    }
+  },
+  {
+    "frame_id": 67,
+    "ts": "2026-12-15T03:10:00",
+    "description": "Smoke rising near garage",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "garage",
+      "lat": 18.520704,
+      "lon": 73.857323,
+      "altitude_m": 32.4,
+      "battery_pct": 85.0,
+      "wind_mps": 1.9,
+      "heading_deg": 201.0
+    }
+  },
+  {
+    "frame_id": 68,
+    "ts": "2026-12-15T03:40:00",
+    "description": "Main gate open, no one present",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": 18.52038,
+      "lon": 73.856682,
+      "altitude_m": 32.3,
+      "battery_pct": 40.0,
+      "wind_mps": 4.2,
+      "heading_deg": 182.0
+    }
+  },
+  {
+    "frame_id": 69,
+    "ts": "2026-12-15T04:00:00",
+    "description": "Drone returned to dock",
+    "source": "simulated",
+    "image_path": null,
+    "telemetry": {
+      "zone": "dock",
+      "lat": 18.520805,
+      "lon": 73.856921,
+      "altitude_m": 0,
+      "battery_pct": 77.5,
+      "wind_mps": 4.7,
+      "heading_deg": 159.0
+    }
+  }
+]

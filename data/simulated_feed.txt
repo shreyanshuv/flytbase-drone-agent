@@ -1,0 +1,138 @@
+Frame 1: Drone launched from dock; property quiet
+  Time 06:00, location: drone dock, alt 37.5 m, battery 100.0%, wind 3.8 m/s
+Frame 2: Main gate clear, no activity
+  Time 06:20, location: main gate, alt 37.7 m, battery 70.0%, wind 1.7 m/s
+Frame 3: Driveway clear, no activity
+  Time 06:40, location: driveway, alt 35.4 m, battery 40.0%, wind 1.7 m/s
+Frame 4: Garage clear, no activity
+  Time 07:00, location: garage, alt 32.7 m, battery 77.5%, wind 1.9 m/s
+Frame 5: Backyard clear, no activity
+  Time 07:20, location: backyard, alt 32.1 m, battery 47.5%, wind 3.5 m/s
+Frame 6: Blue Ford F150 pickup truck entering through main gate
+  Time 07:45, location: main gate, alt 34.2 m, battery 77.5%, wind 4.5 m/s
+Frame 7: Blue Ford F150 pickup truck moving along driveway
+  Time 07:46, location: driveway, alt 37.0 m, battery 76.0%, wind 2.6 m/s
+Frame 8: Blue Ford F150 pickup truck parked at garage; man in grey jacket walking to house
+  Time 07:48, location: garage, alt 38.0 m, battery 73.0%, wind 3.7 m/s
+Frame 9: White Honda City sedan exiting through main gate
+  Time 08:10, location: main gate, alt 36.2 m, battery 40.0%, wind 1.7 m/s
+Frame 10: North perimeter fence intact, no activity
+  Time 08:40, location: north perimeter, alt 33.4 m, battery 62.5%, wind 2.6 m/s
+Frame 11: Main gate clear, no activity
+  Time 09:00, location: main gate, alt 32.0 m, battery 100.0%, wind 4.3 m/s
+Frame 12: White delivery van stopped at main gate; person in brown uniform carrying package
+  Time 09:30, location: main gate, alt 33.4 m, battery 55.0%, wind 3.3 m/s
+Frame 13: White delivery van exiting main gate
+  Time 09:34, location: main gate, alt 36.3 m, battery 49.0%, wind 4.9 m/s
+Frame 14: Dog running in backyard
+  Time 10:15, location: backyard, alt 38.0 m, battery 55.0%, wind 2.0 m/s
+Frame 15: Driveway clear, no activity
+  Time 10:40, location: driveway, alt 37.0 m, battery 85.0%, wind 4.2 m/s
+Frame 16: Garage clear, no activity
+  Time 11:00, location: garage, alt 34.1 m, battery 55.0%, wind 3.9 m/s
+Frame 17: Backyard clear, no activity
+  Time 11:20, location: backyard, alt 32.1 m, battery 92.5%, wind 4.4 m/s
+Frame 18: North perimeter fence intact, no activity
+  Time 11:40, location: north perimeter, alt 32.7 m, battery 62.5%, wind 1.7 m/s
+Frame 19: Blue Ford F150 truck parked at garage
+  Time 12:00, location: garage, alt 35.4 m, battery 100.0%, wind 4.4 m/s
+Frame 20: Main gate clear, no activity
+  Time 12:20, location: main gate, alt 37.7 m, battery 70.0%, wind 1.6 m/s
+Frame 21: Driveway clear, no activity
+  Time 12:40, location: driveway, alt 37.5 m, battery 40.0%, wind 1.7 m/s
+Frame 22: Red Maruti Swift hatchback slowing near main gate
+  Time 13:05, location: main gate, alt 35.0 m, battery 70.0%, wind 2.9 m/s
+Frame 23: Red Maruti Swift hatchback parked along north perimeter road
+  Time 13:40, location: north perimeter, alt 32.5 m, battery 85.0%, wind 3.4 m/s
+Frame 24: Blue Ford F150 pickup truck exiting through main gate
+  Time 14:10, location: main gate, alt 32.3 m, battery 40.0%, wind 2.5 m/s
+Frame 25: Garage clear, no activity
+  Time 14:40, location: garage, alt 34.6 m, battery 62.5%, wind 4.9 m/s
+Frame 26: Backyard clear, no activity
+  Time 15:00, location: backyard, alt 37.3 m, battery 100.0%, wind 2.3 m/s
+Frame 27: North perimeter fence intact, no activity
+  Time 15:20, location: north perimeter, alt 37.9 m, battery 70.0%, wind 1.5 m/s
+Frame 28: Main gate clear, no activity
+  Time 15:40, location: main gate, alt 35.8 m, battery 22%, wind 4.8 m/s
+Frame 29: Driveway clear, drone heading back to dock
+  Time 15:42, location: driveway, alt 33.0 m, battery 14%, wind 3.9 m/s
+Frame 30: Drone docked for charging
+  Time 15:50, location: drone dock, alt 0 m, battery 15%, wind 4.6 m/s
+Frame 31: Garage roof clear
+  Time 16:30, location: garage, alt 72 m, battery 100.0%, wind 1.9 m/s
+Frame 32: Main gate clear, no activity
+  Time 17:00, location: main gate, alt 36.7 m, battery 55.0%, wind 2.2 m/s
+Frame 33: Red Maruti Swift hatchback passing main gate slowly
+  Time 17:20, location: main gate, alt 38.0 m, battery 92.5%, wind 1.5 m/s
+Frame 34: Driveway clear, no activity
+  Time 17:40, location: driveway, alt 36.6 m, battery 62.5%, wind 1.6 m/s
+Frame 35: Garage clear, no activity
+  Time 18:00, location: garage, alt 33.7 m, battery 100.0%, wind 2.4 m/s
+Frame 36: Blue Ford F150 pickup truck entering through main gate
+  Time 18:20, location: main gate, alt 32.0 m, battery 70.0%, wind 4.5 m/s
+Frame 37: Blue Ford F150 pickup truck parked at garage
+  Time 18:22, location: garage, alt 33.1 m, battery 67.0%, wind 1.8 m/s
+Frame 38: Backyard clear, no activity
+  Time 18:40, location: backyard, alt 35.9 m, battery 40.0%, wind 4.4 m/s
+Frame 39: Main gate clear, trees swaying strongly
+  Time 19:00, location: main gate, alt 37.9 m, battery 77.5%, wind 12.5 m/s
+Frame 40: North perimeter fence intact, no activity
+  Time 19:20, location: north perimeter, alt 37.2 m, battery 47.5%, wind 3.3 m/s
+Frame 41: Main gate clear, no activity
+  Time 19:40, location: main gate, alt 34.5 m, battery 85.0%, wind 2.4 m/s
+Frame 42: Driveway clear, no activity
+  Time 20:00, location: driveway, alt 32.3 m, battery 55.0%, wind 3.4 m/s
+Frame 43: Garage clear, no activity
+  Time 20:20, location: garage, alt 32.5 m, battery 92.5%, wind 4.3 m/s
+Frame 44: Backyard clear, no activity
+  Time 20:40, location: backyard, alt 35.1 m, battery 62.5%, wind 4.4 m/s
+Frame 45: North perimeter fence intact, no activity
+  Time 21:00, location: north perimeter, alt 37.6 m, battery 100.0%, wind 2.7 m/s
+Frame 46: Security guard in uniform patrolling main gate
+  Time 21:30, location: main gate, alt 37.7 m, battery 55.0%, wind 2.4 m/s
+Frame 47: Security guard in uniform standing at main gate
+  Time 21:40, location: main gate, alt 35.4 m, battery 40.0%, wind 4.8 m/s
+Frame 48: Security guard in uniform standing at main gate
+  Time 21:50, location: main gate, alt 32.7 m, battery 92.5%, wind 2.3 m/s
+Frame 49: Main gate clear, no activity
+  Time 22:20, location: main gate, alt 32.1 m, battery 47.5%, wind 3.7 m/s
+Frame 50: Black SUV with tinted windows stopped at main gate, engine running
+  Time 22:40, location: main gate, alt 34.2 m, battery 85.0%, wind 3.8 m/s
+Frame 51: Black SUV exiting, driving away from main gate
+  Time 22:47, location: main gate, alt 37.0 m, battery 74.5%, wind 4.7 m/s
+Frame 52: Driveway clear, no activity
+  Time 23:20, location: driveway, alt 38.0 m, battery 92.5%, wind 2.1 m/s
+Frame 53: Person in black hoodie standing near main gate
+  Time 23:50, location: main gate, alt 36.2 m, battery 47.5%, wind 4.9 m/s
+Frame 54: Person in black hoodie standing near main gate, looking at gate lock
+  Time 23:53, location: main gate, alt 33.3 m, battery 43.0%, wind 4.0 m/s
+Frame 55: Person in black hoodie walking along main gate
+  Time 23:56, location: main gate, alt 32.0 m, battery 38.5%, wind 4.7 m/s
+Frame 56: Person in black hoodie standing near main gate
+  Time 00:01, location: main gate, alt 33.4 m, battery 98.5%, wind 4.9 m/s
+Frame 57: Main gate clear, no activity
+  Time 00:04, location: main gate, alt 36.3 m, battery 94.0%, wind 2.0 m/s
+Frame 58: Garage clear, no activity
+  Time 00:20, location: garage, alt 38.0 m, battery 70.0%, wind 3.3 m/s
+Frame 59: Backyard clear, no activity
+  Time 00:40, location: backyard, alt 36.9 m, battery 40.0%, wind 4.4 m/s
+Frame 60: North perimeter fence intact, no activity
+  Time 01:00, location: north perimeter, alt 34.1 m, battery 77.5%, wind 2.3 m/s
+Frame 61: Person in black hoodie climbing north perimeter fence
+  Time 01:30, location: north perimeter, alt 32.1 m, battery 100.0%, wind 2.0 m/s
+Frame 62: Person in black hoodie walking in backyard
+  Time 01:32, location: backyard, alt 32.8 m, battery 97.0%, wind 3.5 m/s
+Frame 63: Backyard clear, no activity
+  Time 01:40, location: backyard, alt 35.5 m, battery 85.0%, wind 3.3 m/s
+Frame 64: Main gate clear, no activity
+  Time 02:00, location: main gate, alt 37.8 m, battery 55.0%, wind 3.0 m/s
+Frame 65: Driveway clear, no activity
+  Time 02:20, location: driveway, alt 37.5 m, battery 92.5%, wind 2.1 m/s
+Frame 66: Garage clear, no activity
+  Time 02:40, location: garage, alt 34.9 m, battery 62.5%, wind 2.6 m/s
+Frame 67: Smoke rising near garage
+  Time 03:10, location: garage, alt 32.4 m, battery 85.0%, wind 1.9 m/s
+Frame 68: Main gate open, no one present
+  Time 03:40, location: main gate, alt 32.3 m, battery 40.0%, wind 4.2 m/s
+Frame 69: Drone returned to dock
+  Time 04:00, location: drone dock, alt 0 m, battery 77.5%, wind 4.7 m/s

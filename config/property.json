@@ -1,0 +1,177 @@
+{
+  "property_name": "Sunrise Villa, Pune (simulated property)",
+  "night_hours": {
+    "start": "22:00",
+    "end": "06:00"
+  },
+  "zones": {
+    "main_gate": {
+      "name": "main gate",
+      "aliases": [
+        "main gate",
+        "gate",
+        "entrance"
+      ],
+      "lat": 18.5204,
+      "lon": 73.8567,
+      "loiter_watch": true,
+      "restricted_at_night": false
+    },
+    "driveway": {
+      "name": "driveway",
+      "aliases": [
+        "driveway"
+      ],
+      "lat": 18.52055,
+      "lon": 73.857,
+      "loiter_watch": false,
+      "restricted_at_night": false
+    },
+    "garage": {
+      "name": "garage",
+      "aliases": [
+        "garage"
+      ],
+      "lat": 18.5207,
+      "lon": 73.8573,
+      "loiter_watch": true,
+      "restricted_at_night": false
+    },
+    "backyard": {
+      "name": "backyard",
+      "aliases": [
+        "backyard",
+        "back yard",
+        "garden"
+      ],
+      "lat": 18.521,
+      "lon": 73.8576,
+      "loiter_watch": true,
+      "restricted_at_night": true
+    },
+    "perimeter_north": {
+      "name": "north perimeter",
+      "aliases": [
+        "north perimeter",
+        "perimeter",
+        "fence",
+        "wall"
+      ],
+      "lat": 18.5213,
+      "lon": 73.8572,
+      "loiter_watch": true,
+      "restricted_at_night": true
+    },
+    "dock": {
+      "name": "drone dock",
+      "aliases": [
+        "dock"
+      ],
+      "lat": 18.5208,
+      "lon": 73.8569,
+      "loiter_watch": false,
+      "restricted_at_night": false
+    }
+  },
+  "geofence": {
+    "lat_min": 18.5195,
+    "lat_max": 18.522,
+    "lon_min": 73.8555,
+    "lon_max": 73.859,
+    "max_altitude_m": 60
+  },
+  "thresholds": {
+    "loiter_minutes": 10,
+    "episode_gap_minutes": 10,
+    "repeat_visit_count": 3,
+    "battery_warn_pct": 25,
+    "battery_critical_pct": 15,
+    "max_wind_mps": 10,
+    "telemetry_cooldown_minutes": 20
+  },
+  "known_entities": [
+    {
+      "name": "Owner's car",
+      "kind": "vehicle",
+      "category": "car",
+      "color": "white",
+      "make": "Honda",
+      "model": "City"
+    },
+    {
+      "name": "Resident's pickup",
+      "kind": "vehicle",
+      "category": "truck",
+      "color": "blue",
+      "make": "Ford",
+      "model": "F150"
+    },
+    {
+      "name": "Night guard",
+      "kind": "person",
+      "role": "security guard"
+    }
+  ],
+  "map": {
+    "width": 640,
+    "height": 400,
+    "zones": {
+      "perimeter_north": [
+        20,
+        16,
+        600,
+        46
+      ],
+      "backyard": [
+        380,
+        78,
+        240,
+        150
+      ],
+      "garage": [
+        380,
+        244,
+        150,
+        82
+      ],
+      "driveway": [
+        150,
+        262,
+        215,
+        62
+      ],
+      "main_gate": [
+        20,
+        332,
+        170,
+        54
+      ],
+      "dock": [
+        548,
+        332,
+        72,
+        54
+      ]
+    },
+    "structures": [
+      {
+        "name": "House",
+        "rect": [
+          150,
+          78,
+          215,
+          168
+        ]
+      },
+      {
+        "name": "Front lawn",
+        "rect": [
+          20,
+          78,
+          118,
+          240
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,301 @@
+"""Behaviour tests: run with `python -m pytest -q`."""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+
+from drone_agent.config import PropertyConfig
+from drone_agent.models import Frame, Telemetry
+from drone_agent.perception import LLMPerception, RuleBasedPerception
+from drone_agent.pipeline import SecurityAgent
+from drone_agent.qa import QAAgent
+from drone_agent.simulator import generate_feed
+
+CFG = PropertyConfig.load()
+BASE = datetime(2026, 12, 14, 6, 0)
+
+
+@pytest.fixture(scope="module")
+def day():
+    agent = SecurityAgent(CFG)
+    agent.run(generate_feed(CFG))
+    return agent
+
+
+def make_frame(n, clock, text, zone="main_gate", day_offset=0, **tel):
+    h, m = (int(x) for x in clock.split(":"))
+    ts = BASE.replace(hour=h, minute=m) + timedelta(days=day_offset)
+    z = CFG.zones[zone]
+    telemetry = Telemetry(ts=ts, zone=zone, lat=tel.get("lat", z["lat"]), lon=tel.get("lon", z["lon"]),
+                          altitude_m=tel.get("altitude_m", 35), battery_pct=tel.get("battery_pct", 80),
+                          wind_mps=tel.get("wind_mps", 3))
+    return Frame(frame_id=n, ts=ts, description=text, telemetry=telemetry)
+
+
+def alerts_by_rule(agent, rule_id):
+    return [a for a in agent.alerts if a.rule_id == rule_id]
+
+
+# ---------- perception ----------
+@pytest.mark.parametrize("text,kind,category,label", [
+    ("Blue Ford F150 pickup truck entering through main gate", "vehicle", "truck", "Blue Ford F150"),
+    ("White delivery van stopped at main gate", "vehicle", "van", "White delivery van"),
+    ("Person in black hoodie standing near main gate", "person", "person", "Person in black hoodie"),
+    ("Smoke rising near garage", "hazard", "smoke", "Smoke"),
+    ("Main gate open, no one present", "object", "gate_open", "Open gate"),
+])
+def test_parser_examples(text, kind, category, label):
+    dets = RuleBasedPerception(CFG).parse(text, "main_gate")
+    assert len(dets) == 1
+    assert (dets[0].kind, dets[0].category, dets[0].label) == (kind, category, label)
+
+
+def test_empty_scene_has_no_detections():
+    assert RuleBasedPerception(CFG).parse("Main gate clear, no activity", "main_gate") == []
+
+
+def test_llm_output_is_normalised_like_rules():
+    payload = {"description": "A blue pickup truck at the gate.",
+               "objects": [{"kind": "vehicle", "category": "pickup", "color": "Blue", "make": "ford",
+                            "model": "F-150", "action": "entering", "zone_hint": "gate", "confidence": 0.8}]}
+    fake = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+        create=lambda **kw: SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))]))))
+    frame = make_frame(1, "07:45", "ignored")
+    dets = LLMPerception(CFG, fake, "test-model").perceive(frame)
+    assert dets[0].label == "Blue Ford F150" and dets[0].category == "truck" and dets[0].zone == "main_gate"
+
+
+# ---------- logging & memory ----------
+def test_truck_logged_correctly(day):
+    messages = [log.message for r in day.results for log in r.logs]
+    assert "Blue Ford F150 spotted at garage, 12:00 (parked)." in messages
+
+
+def test_truck_entered_twice(day):
+    truck = next(e for e in day.tracker.entities.values() if e.label == "Blue Ford F150")
+    assert len(truck.entries) == 2
+    assert any("entered twice today" in log.message for r in day.results for log in r.logs)
+
+
+def test_parked_vehicle_is_one_visit_not_many():
+    agent = SecurityAgent(CFG)
+    for i, clock in enumerate(["10:00", "10:30", "11:00", "11:30"], start=1):
+        agent.ingest(make_frame(i, clock, "Grey Hyundai Creta parked at garage", zone="garage"))
+    creta = next(iter(agent.tracker.entities.values()))
+    assert len(creta.episodes) == 1
+    assert alerts_by_rule(agent, "R6_REPEAT_VISITOR") == []
+
+
+# ---------- security alerts ----------
+def test_loitering_alert_at_midnight(day):
+    alerts = alerts_by_rule(day, "R4_LOITERING")
+    assert len(alerts) == 1, "one alert per visit, not one per frame"
+    a = alerts[0]
+    assert a.message.startswith("Person in black hoodie loitering at main gate, 00:01")
+    assert a.severity == "critical" and a.ts.strftime("%H:%M") == "00:01"
+
+
+def test_known_guard_does_not_trigger_loitering(day):
+    guard_ids = [e.entity_id for e in day.tracker.entities.values() if e.known_name == "Night guard"]
+    assert guard_ids and not [a for a in day.alerts if a.entity_id in guard_ids]
+
+
+def test_brief_pass_by_is_not_loitering():
+    agent = SecurityAgent(CFG)
+    agent.ingest(make_frame(1, "23:00", "Man in white shirt walking past main gate"))
+    agent.ingest(make_frame(2, "23:04", "Man in white shirt walking past main gate"))
+    assert alerts_by_rule(agent, "R4_LOITERING") == []
+
+
+def test_intrusion_links_back_to_earlier_loitering(day):
+    breach = alerts_by_rule(day, "R2_CLIMBING")
+    assert len(breach) == 1
+    assert "flagged earlier for loitering at main gate, 00:01" in breach[0].message
+
+
+def test_repeat_unknown_vehicle(day):
+    a = alerts_by_rule(day, "R6_REPEAT_VISITOR")
+    assert len(a) == 1 and "Red Maruti Swift seen 3 separate times" in a[0].message
+
+
+def test_unknown_vehicle_at_night(day):
+    a = alerts_by_rule(day, "R5_UNKNOWN_VEHICLE_NIGHT")
+    assert len(a) == 1 and "Black SUV" in a[0].message and "tinted windows" in a[0].message
+
+
+def test_daytime_delivery_raises_no_alert(day):
+    van = next(e for e in day.tracker.entities.values() if e.label == "White delivery van")
+    assert not [a for a in day.alerts if a.entity_id == van.entity_id]
+
+
+def test_fire_is_critical(day):
+    a = alerts_by_rule(day, "R1_HAZARD")
+    assert len(a) == 1 and a[0].severity == "critical" and "garage" in a[0].message
+
+
+def test_gate_open_at_night(day):
+    assert len(alerts_by_rule(day, "R7_GATE_OPEN_NIGHT")) == 1
+
+
+# ---------- safety (telemetry) alerts ----------
+def test_low_battery_escalates(day):
+    sev = [a.severity for a in alerts_by_rule(day, "S1_BATTERY")]
+    assert sev == ["high", "critical"]
+
+
+def test_altitude_and_wind(day):
+    assert len(alerts_by_rule(day, "S2_ALTITUDE")) == 1
+    assert len(alerts_by_rule(day, "S3_WIND")) == 1
+
+
+def test_geofence_breach():
+    agent = SecurityAgent(CFG)
+    agent.ingest(make_frame(1, "12:00", "Main gate clear, no activity", lat=18.5300, lon=73.8700))
+    assert len(alerts_by_rule(agent, "S4_GEOFENCE")) == 1
+
+
+def test_telemetry_alert_cooldown():
+    agent = SecurityAgent(CFG)
+    for i, clock in enumerate(["12:00", "12:05", "12:10"], start=1):
+        agent.ingest(make_frame(i, clock, "Main gate clear", wind_mps=14))
+    assert len(alerts_by_rule(agent, "S3_WIND")) == 1
+
+
+# ---------- index & queries ----------
+def test_query_by_object_truck(day):
+    rows = day.index.search("show all truck events")
+    assert len(rows) == 7 and all(r["label"] == "Blue Ford F150" for r in rows)
+
+
+def test_query_by_time_across_midnight(day):
+    rows = day.index.frames("23:45", "00:05")
+    assert [r["ts"][11:16] for r in rows] == ["23:50", "23:53", "23:56", "00:01", "00:04"]
+
+
+def test_follow_up_question_offline(day):
+    qa = QAAgent(day.index, CFG.name)
+    answer, trace = qa.ask("How many times did the blue truck enter?")
+    assert "entered 2 time(s)" in answer and trace[0]["tool"] == "entity_history"
+    answer, _ = qa.ask("What objects were in the video?")
+    assert "Red Maruti Swift" in answer and "Person in black hoodie" in answer
+
+
+# ---------- reasoning: threat, incidents, actions ----------
+def test_threat_ranks_intruder_highest_with_evidence(day):
+    profiles = sorted(day.threat.profiles.values(), key=lambda p: -p.score)
+    top = profiles[0]
+    assert top.label == "Person in black hoodie" and top.score == 100 and top.level == "critical"
+    reasons = " | ".join(e.reason for e in top.evidence)
+    assert "inspecting gate lock" in reasons and "climbing at north perimeter" in reasons
+
+
+def test_known_entities_score_zero(day):
+    assert all(p.score == 0 for p in day.threat.profiles.values() if p.known)
+
+
+def test_risk_builds_over_time(day):
+    hoodie = next(p for p in day.threat.profiles.values() if p.label == "Person in black hoodie")
+    t = lambda clock, d=1: BASE.replace(hour=int(clock[:2]), minute=int(clock[3:])) + timedelta(days=d)  # noqa: E731
+    assert hoodie.score_at(BASE.replace(hour=23, minute=50)) < hoodie.score_at(t("00:01")) < hoodie.score_at(t("01:32"))
+
+
+def test_alerts_fused_into_incidents(day):
+    incidents = day.incidents()
+    assert len(incidents) < len(day.alerts)
+    first = incidents[0]
+    assert first.title == "Intrusion: Person in black hoodie" and len(first.alerts) == 3
+    assert "inspecting gate lock" in first.narrative
+
+
+def test_autonomy_policy(day):
+    acts = {(a.alert_rule, a.name): a for a in day.planner.actions}
+    assert acts[("R4_LOITERING", "Hold & observe")].status == "executed"
+    assert acts[("R4_LOITERING", "Speaker talk-down")].status == "pending"
+    assert acts[("R2_CLIMBING", "Call police (112)")].escalation
+    assert acts[("S1_BATTERY", "Return to dock")].autonomy == "auto"
+
+
+def test_flight_safety_overrides_tracking():
+    agent = SecurityAgent(CFG)
+    agent.ingest(make_frame(1, "01:30", "Person in black hoodie climbing north perimeter fence",
+                            zone="perimeter_north", day_offset=1, battery_pct=12))
+    track = next(a for a in agent.planner.actions if a.name == "Track intruder")
+    assert track.status == "overridden"
+    assert agent.planner.mode_at(track.ts)[0] == "RTD"
+
+
+def test_human_approval_flow(day):
+    pending = next(a for a in day.planner.actions if a.status == "pending")
+    day.planner.decide(pending.action_id, approve=True)
+    assert pending.status == "approved"
+
+
+# ---------- drone-agnostic ingestion ----------
+from drone_agent.adapters import parse_dji_srt, parse_flight_csv, frames_from_observations  # noqa: E402
+from drone_agent.simulator import load_legacy_demo  # noqa: E402
+
+SRT_NEW = """1
+00:00:00,000 --> 00:00:00,033
+<font size="28">FrameCnt: 1, DiffTime: 33ms
+2026-12-14 22:05:00.123
+[iso: 100] [latitude: 18.521000] [longitude: 73.857600] [rel_alt: 30.500 abs_alt: 590.5] </font>
+
+2
+00:00:01,000 --> 00:00:01,033
+<font size="28">FrameCnt: 31, DiffTime: 33ms
+2026-12-14 22:05:01.123
+[iso: 100] [latitude: 18.521300] [longitude: 73.857200] [rel_alt: 31.000 abs_alt: 591.0] </font>
+"""
+SRT_OLD = """1
+00:00:00,000 --> 00:00:01,000
+HOME(73.8569,18.5208) 2017.08.11 22:05:00
+GPS(73.857600,18.521000,590) BAROMETER:29.8
+"""
+
+
+def test_parse_dji_srt_new_format():
+    track = parse_dji_srt(SRT_NEW)
+    assert len(track) == 2
+    p = track.at(0.9)
+    assert (p.lat, p.lon, p.altitude_m) == (18.5213, 73.8572, 31.0)
+    assert track.capabilities() == {"timestamps": True, "gps": True, "altitude": True, "battery": False}
+
+
+def test_parse_dji_srt_old_format():
+    p = parse_dji_srt(SRT_OLD).at(0)
+    assert (p.lat, p.lon, p.altitude_m) == (18.521, 73.8576, 29.8)
+
+
+def test_parse_flight_csv_with_battery():
+    track = parse_flight_csv("time(millisecond),latitude,longitude,height(m),battery(%)\n"
+                             "0,18.5204,73.8567,30,80\n5000,18.5207,73.8573,32,79\n")
+    p = track.at(5)
+    assert p.t == 5 and p.battery_pct == 79 and p.altitude_m == 32
+
+
+def test_gps_resolves_zone():
+    assert CFG.zone_for(18.5210, 73.8576) == "backyard"
+    assert CFG.zone_for(None, None) is None
+
+
+def test_video_only_source_runs_without_telemetry():
+    frames = frames_from_observations(
+        [{"t": t, "description": "Person in red jacket standing near garage"} for t in (0, 300, 660)],
+        CFG, track=None, start=BASE.replace(hour=23), source="video_only")
+    agent = SecurityAgent(CFG)
+    agent.run(frames)
+    assert frames[0].telemetry.battery_pct is None and frames[0].telemetry.zone == "garage"
+    assert not [a for a in agent.alerts if a.category == "safety"], "no telemetry -> no safety rules, no crash"
+    assert alerts_by_rule(agent, "R4_LOITERING")
+
+
+def test_legacy_drone_demo_end_to_end():
+    agent = SecurityAgent(CFG)
+    agent.run(load_legacy_demo(CFG))
+    rules = {a.rule_id for a in agent.alerts}
+    assert {"R3_NIGHT_RESTRICTED", "R4_LOITERING", "R2_CLIMBING", "S2_ALTITUDE"} <= rules
+    assert "S1_BATTERY" not in rules        # the legacy drone does not report battery
+    assert agent.incidents()[0].title == "Intrusion: Man in dark jacket"

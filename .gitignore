@@ -1,0 +1,25 @@
+# Private notes: never upload
+_private_DO_NOT_UPLOAD/
+CLAUDE.md
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets (app.py reads st.secrets; set keys in Streamlit Cloud instead)
+.streamlit/secrets.toml
+.env
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
