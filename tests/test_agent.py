@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -312,3 +313,30 @@ def test_merge_feeds_orders_clips_into_one_night():
     assert [f.ts for f in merged] == sorted(f.ts for f in merged)
     assert merged[0].telemetry.zone == "driveway" and merged[-1].telemetry.zone == "backyard"
     assert fire[0].frame_id == 1 and lot[0].frame_id == 1, "inputs are not mutated"
+
+
+FIRE_CLIP = Path(__file__).resolve().parents[1] / "data" / "clips" / "fire.mp4"
+
+
+@pytest.mark.skipif(not FIRE_CLIP.exists(), reason="sample clip not present")
+def test_upload_sampling_only_without_key(tmp_path):
+    from ui.footage import _analyse
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(FIRE_CLIP.read_bytes())
+    res = _analyse(clip, "backyard", BASE.replace(hour=1), CFG, None, "unused")
+    assert res["kept"] >= 2 and res["sampled"] > res["kept"], "scene-change filter drops frames"
+    assert res["agent"] is None, "no key -> no AI, no agent run"
+
+
+@pytest.mark.skipif(not FIRE_CLIP.exists(), reason="sample clip not present")
+def test_upload_with_vision_model_raises_fire_alert(tmp_path):
+    from ui.footage import _analyse
+    payload = {"description": "Flames in the backyard", "objects": [{"kind": "hazard", "category": "fire",
+                                                                     "zone_hint": "backyard", "confidence": 0.9}]}
+    fake = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+        create=lambda **kw: SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))]))))
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(FIRE_CLIP.read_bytes())
+    res = _analyse(clip, "backyard", BASE.replace(hour=1), CFG, fake, "fake-vision")
+    assert res["kept"] <= 12, "upload never sends more than the AI cap"
+    assert {a["rule_id"] for a in res["agent"].index.alerts()} == {"R1_HAZARD"}

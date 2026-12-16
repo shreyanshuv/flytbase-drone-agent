@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import os
-import time
 from datetime import datetime, timedelta
 from html import escape
 from pathlib import Path
@@ -14,6 +13,7 @@ from pathlib import Path
 import altair as alt
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 ROOT = Path(__file__).resolve().parent
 
@@ -26,81 +26,29 @@ except Exception:
 
 from drone_agent.adapters import CAPABILITIES, SOURCE_PROFILES  # noqa: E402
 from drone_agent.config import PropertyConfig  # noqa: E402
-from drone_agent.llm import get_client, text_model  # noqa: E402
-from drone_agent.mapview import KIND_COLOR, MODE_COLOR, render_map  # noqa: E402
+from drone_agent.llm import get_client, text_model, vision_model  # noqa: E402
+from drone_agent.mapview import KIND_COLOR, MODE_COLOR  # noqa: E402
 from drone_agent.models import Frame, Telemetry  # noqa: E402
 from drone_agent.pipeline import SecurityAgent  # noqa: E402
 from drone_agent.qa import QAAgent, summarize  # noqa: E402
 from drone_agent.simulator import generate_feed, load_feed, load_legacy_demo  # noqa: E402
 from drone_agent.threat import risk_level  # noqa: E402
+from ui.footage import real_clips_section, upload_section  # noqa: E402
+from ui.player import player_html  # noqa: E402
+from ui.style import RISK, SEV, page_style  # noqa: E402
 
 st.set_page_config(page_title="Drone Security Analyst Agent", page_icon="🛰️", layout="wide",
                    initial_sidebar_state="expanded")
 
-SEV = {"critical": "#ff5d63", "high": "#ff9f43", "medium": "#ffb224", "low": "#3ecf8e", "info": "#7f8aa3"}
-RISK = {"critical": "#ff5d63", "high": "#ff9f43", "elevated": "#ffb224", "low": "#3ecf8e"}
-AUTONOMY = {"auto": ("AUTO", "#3ecf8e"), "notify": ("NOTIFY", "#4f8cff"), "approval": ("NEEDS YOU", "#ffb224")}
+AUTONOMY = {"auto": ("AUTO", "#46a758"), "notify": ("NOTIFY", "#8a8a8a"), "approval": ("NEEDS YOU", "#e2b93b")}
 STATUS_ICON = {"executed": "✓", "pending": "⏳", "approved": "✓", "rejected": "✕", "overridden": "⤫"}
-KIND_ICON = {"vehicle": "🚗", "person": "🧍", "animal": "🐕", "hazard": "🔥", "object": "📦"}
+KIND_ICON = {"vehicle": "", "person": "", "animal": "", "hazard": "", "object": ""}
 REAL_FEED = ROOT / "data" / "real_feed.json"
 SOURCES = {"native": "Docked drone · full telemetry", "legacy": "Older DJI drone · video + .SRT file"}
 if REAL_FEED.exists():
     SOURCES["real"] = "Real clip · AI-described video"
 
-st.markdown("""
-<style>
-.block-container {padding-top: 2.6rem; max-width: 1480px;}
-[data-testid="stSidebarNav"] a span {font-size: .95rem;}
-.pagehead h2 {margin: 0 0 .1rem 0; font-size: 1.55rem;}
-.pagehead p {color:#8b95aa; margin:0 0 1rem 0; font-size:.95rem;}
-.status {display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1rem 0;}
-.chip {background:#121a28; border:1px solid #1f2a3d; border-radius:999px; padding:.16rem .65rem; font-size:.76rem; color:#aab3c5;}
-.chip b {color:#e6e9f0;}
-.dot {display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle;}
-.live {animation: blink 1.4s infinite;} @keyframes blink {50% {opacity:.25;}}
-.banner {border-radius:12px; padding:1rem 1.2rem; margin-bottom:1rem; border:1px solid var(--c);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 18%, transparent), #0f1726 70%);}
-.banner .t {font-size:1.25rem; font-weight:750;}
-.banner .s {color:#c3c9d6; margin-top:.25rem; font-size:.95rem;}
-.kpi {background:#0f1726; border:1px solid #1f2a3d; border-radius:12px; padding:.8rem 1rem; height:100%;}
-.kpi .v {font-size:1.75rem; font-weight:780; line-height:1.1;}
-.kpi .l {font-size:.9rem; color:#e6e9f0; margin-top:.15rem;}
-.kpi .h {font-size:.75rem; color:#7f8aa3; margin-top:.1rem;}
-.card {background:#0f1726; border:1px solid #1f2a3d; border-radius:12px; padding:.85rem 1rem; margin-bottom:.7rem;}
-.meta {font-size:.75rem; color:#7f8aa3;}
-.big {font-size:1.06rem; font-weight:650; margin:.25rem 0 .35rem 0;}
-.badge {display:inline-block; border-radius:5px; padding:1px 7px; font-size:.66rem; font-weight:800;
-  letter-spacing:.04em; text-transform:uppercase; color:#0a0e16;}
-.tel {display:flex; gap:.45rem; flex-wrap:wrap; margin-top:.4rem;}
-.tel span {background:#121a28; border:1px solid #1f2a3d; border-radius:6px; padding:.12rem .5rem; font-size:.78rem;}
-.sec {font-size:.72rem; color:#7f8aa3; text-transform:uppercase; letter-spacing:.08em; margin:.8rem 0 .35rem 0;}
-.alert {border-left:4px solid var(--c); background:#121a28; border-radius:8px; padding:.5rem .75rem; margin-bottom:.45rem;}
-.alert .m {font-weight:600; font-size:.88rem; margin-top:.2rem;}
-.alert .r {font-size:.79rem; color:#9aa4b8; margin-top:.2rem;}
-.act {font-size:.85rem; padding:.35rem 0; border-bottom:1px dashed #1c273a;}
-.act .n {font-weight:650; margin-left:.35rem;}
-.act .d {display:block; color:#8b95aa; font-size:.78rem; margin-top:.15rem;}
-.act .e {color:#ffb224;}
-.bar {height:8px; background:#1a2436; border-radius:6px; overflow:hidden; margin:.2rem 0 .45rem 0;}
-.bar > div {height:100%; border-radius:6px;}
-.trow {display:flex; justify-content:space-between; font-size:.82rem;}
-.tl {border-left:2px solid #26344d; margin-left:.4rem; padding-left:.9rem;}
-.tl .s {position:relative; font-size:.84rem; padding:.18rem 0;}
-.tl .s:before {content:''; position:absolute; left:-1.28rem; top:.5rem; width:9px; height:9px; border-radius:50%; background:var(--c,#4f8cff);}
-.mode {display:inline-block; font-weight:800; font-size:.78rem; letter-spacing:.08em; padding:.18rem .6rem; border-radius:6px; color:#0a0e16;}
-.res {background:#0f1726; border:1px solid #1f2a3d; border-radius:10px; padding:.6rem .8rem; margin-bottom:.5rem;}
-.res .w {font-size:.78rem; color:#7f8aa3;}
-.res .o {font-weight:650; font-size:.95rem; margin:.1rem 0;}
-.res .x {font-size:.8rem; color:#9aa4b8;}
-.cap td, .cap th {padding:.35rem .6rem; border-bottom:1px solid #1f2a3d; font-size:.85rem;}
-.cap th {color:#7f8aa3; font-weight:600; text-align:left;}
-.cap {border-collapse:collapse; width:100%;}
-.st-key-ask_fab {position: fixed; bottom: 26px; right: 30px; z-index: 1000; width: auto !important;}
-.st-key-ask_fab button {border-radius: 999px; padding: .7rem 1.2rem; font-weight: 700; background:#4f8cff; color:white;
-  border: 0; box-shadow: 0 8px 28px rgba(79,140,255,.45);}
-.st-key-ask_fab button:hover {background:#6b9dff; color:white;}
-</style>
-""", unsafe_allow_html=True)
+st.markdown(page_style(), unsafe_allow_html=True)
 
 
 # =============== state ===============
@@ -132,7 +80,7 @@ def fnum(v, fmt="{:.0f}", unit="", missing="not reported"):
 
 
 def badge(text, color):
-    return f"<span class='badge' style='background:{color}'>{escape(text)}</span>"
+    return f"<span class='badge' style='--c:{color}'>{escape(text)}</span>"
 
 
 def alert_html(a: dict, with_rec=True) -> str:
@@ -188,8 +136,7 @@ cfg = PropertyConfig.load()
 client = get_client()
 
 with st.sidebar:
-    st.markdown("<div style='font-weight:800;letter-spacing:.14em;color:#4f8cff;font-size:.78rem'>D-01 · SECURITY AGENT</div>",
-                unsafe_allow_html=True)
+    st.markdown("<div class='brand'>D-01 · SECURITY AGENT</div>", unsafe_allow_html=True)
     qp = st.query_params.get("source", "native")
     source = st.selectbox("Which drone's footage?", list(SOURCES), format_func=SOURCES.get,
                           index=list(SOURCES).index(qp) if qp in SOURCES else 0,
@@ -215,21 +162,15 @@ for act in agent.planner.actions:
 worst = incidents[0].severity if incidents else "low"
 n_critical = sum(1 for i in incidents if i.severity == "critical")
 
-# one-time pop-ups when a feed is opened
-if not st.session_state.get(f"toasted::{source}"):
-    for inc in [i for i in incidents if i.severity == "critical"][:3]:
-        st.toast(f"**{inc.title}** · {hm(inc.start)}", icon="🚨")
-    st.session_state[f"toasted::{source}"] = True
+
 
 
 def status_strip():
     st.markdown(
-        f"<div class='status'><span class='chip'><span class='dot live' style='background:#3ecf8e'></span>"
-        f"<b>{escape(SOURCES[source])}</b></span><span class='chip'>{escape(cfg.name)}</span>"
-        f"<span class='chip'>Footage {hm(stats['feed_start'])} → {hm(stats['feed_end'])}</span>"
-        f"<span class='chip'>Threat level <b style='color:{SEV[worst]}'>{worst.upper()}</b></span>"
-        f"<span class='chip'>Waiting for you <b style='color:#ffb224'>{len(pending)}</b></span></div>",
-        unsafe_allow_html=True)
+        f"<div class='status'><span><span class='dot' style='background:#46a758'></span><b>{escape(SOURCES[source])}</b>"
+        f"</span><span>{escape(cfg.name)}</span><span>Footage <b>{hm(stats['feed_start'])} → {hm(stats['feed_end'])}</b>"
+        f"</span><span>Threat <b style='color:{SEV[worst]}'>{worst}</b></span>"
+        f"<span>Waiting for you <b>{len(pending)}</b></span></div>", unsafe_allow_html=True)
 
 
 # =============== ask-the-agent (floating button + dialog) ===============
@@ -326,7 +267,8 @@ def page_overview():
                         unsafe_allow_html=True)
 
 
-def frame_view(i: int) -> tuple[str, str]:
+def snapshot(i: int) -> dict:
+    """Everything the browser map player needs for one snapshot."""
     fr = frames[i]
     ts = datetime.fromisoformat(fr["ts"])
     fdets = dets_by_frame.get(fr["frame_id"], [])
@@ -335,15 +277,14 @@ def frame_view(i: int) -> tuple[str, str]:
     hot = {a["zone"] for a in recent if a["zone"]}
     trail = [f["zone"] for f in frames[max(0, i - 5):i + 1]]
     mode, reason = agent.planner.mode_at(ts)
-    svg = render_map(cfg, fr["zone"], trail, fdets, hot, mode)
 
     side = [f"<div class='card'><div class='meta'>SNAPSHOT {i + 1} of {len(frames)} · {ts:%d %b %H:%M:%S} · camera on "
             f"{escape(cfg.zone_name(fr['zone']))}</div><div class='big'>{escape(fr['description'])}</div>"
             f"<div class='tel'><span>🔋 {fnum(fr['battery_pct'], unit='%')}</span>"
             f"<span>⬆ {fnum(fr['altitude_m'], unit=' m')}</span><span>💨 {fnum(fr['wind_mps'], '{:.1f}', ' m/s')}</span>"
             f"</div></div>"]
-    side.append(f"<div class='sec'>What the drone is doing</div><span class='mode' style='background:"
-                f"{MODE_COLOR.get(mode, '#4f8cff')}'>{mode}</span> <span class='meta' style='font-size:.85rem'>"
+    side.append(f"<div class='sec'>What the drone is doing</div><span class='mode' style='--c:"
+                f"{MODE_COLOR.get(mode, '#d95b28')}'>{mode}</span> <span class='meta' style='font-size:.85rem'>"
                 f"{escape(reason)}</span>")
     flogs = logs_by_frame.get(fr["frame_id"], [])
     side.append("<div class='sec'>What it saw</div>")
@@ -358,43 +299,22 @@ def frame_view(i: int) -> tuple[str, str]:
     rows = sorted(((p.label, p.score_at(ts)) for p in agent.threat.profiles.values()
                    if not p.known and p.score_at(ts) > 0 and p.kind in ("person", "vehicle")), key=lambda r: -r[1])[:4]
     side.append("<div class='sec'>Who is most worrying so far</div>" + threat_html(rows))
-    return svg, "".join(side)
+    loud = next((a for a in fal if a["severity"] in ("critical", "high")), None)
+    return {"t": f"{ts:%d %b %H:%M:%S}", "zone": fr["zone"], "trail": trail, "hot": sorted(hot),
+            "objects": [{"kind": d["kind"], "label": d["label"], "zone": d["zone"]} for d in fdets],
+            "mode": mode, "mc": MODE_COLOR.get(mode, "#d95b28"), "side": "".join(side),
+            "alert": {"title": loud["title"], "message": loud["message"], "color": SEV[loud["severity"]]}
+            if loud else None}
 
 
 def page_live():
     status_strip()
     page_head("Live map", "Replay the footage on a map of the property, snapshot by snapshot, the way the agent "
-                          "received it. Press ▶ Play to watch the night unfold.")
-    key = f"cc_pos::{source}"
-    if f"{key}::pending" in st.session_state:
-        st.session_state[key] = st.session_state.pop(f"{key}::pending")
-    if key not in st.session_state:
-        first = next((a["frame_id"] for a in alerts if a["severity"] == "critical" and a["category"] == "security"), 1)
-        st.session_state[key] = next((n + 1 for n, f in enumerate(frames) if f["frame_id"] == first), 1)
-    c1, c2, c3 = st.columns([6, 1, 1])
-    pos = c1.slider("Snapshot", 1, len(frames), key=key, label_visibility="collapsed")
-    speed = c2.selectbox("Speed", ["1x", "2x", "4x"], label_visibility="collapsed")
-    play = c3.button("▶ Play", width="stretch", type="primary")
-    left, right = st.columns([1.35, 1])
-    map_ph, side_ph = left.empty(), right.empty()
-    left.markdown("<div class='meta' style='margin-top:.3rem'>"
-                  + " ".join(f"<span class='dot' style='background:{c}'></span>{k}&nbsp;&nbsp;" for k, c in KIND_COLOR.items())
-                  + "&nbsp;· red pulse = active alert · dashed line = drone path</div>", unsafe_allow_html=True)
-    if play:
-        delay = {"1x": 0.9, "2x": 0.45, "4x": 0.2}[speed]
-        for i in range(pos - 1, len(frames)):
-            svg, side = frame_view(i)
-            map_ph.markdown(svg, unsafe_allow_html=True)
-            side_ph.markdown(side, unsafe_allow_html=True)
-            for a in alerts:
-                if a["frame_id"] == frames[i]["frame_id"] and a["severity"] in ("critical", "high"):
-                    st.toast(f"**{a['title']}** · {hm(a['ts'])}\n\n{a['message']}", icon="🚨")
-            time.sleep(delay)
-        st.session_state[f"{key}::pending"] = len(frames)
-    else:
-        svg, side = frame_view(pos - 1)
-        map_ph.markdown(svg, unsafe_allow_html=True)
-        side_ph.markdown(side, unsafe_allow_html=True)
+                          "received it. Press Play to watch the night unfold; drag the slider to jump.")
+    first = next((a["frame_id"] for a in alerts if a["severity"] == "critical" and a["category"] == "security"), 1)
+    start = next((n for n, f in enumerate(frames) if f["frame_id"] == first), 0)
+    snaps = [snapshot(i) for i in range(len(frames))]   # rebuilt each run so approvals show up
+    components.html(player_html(cfg, snaps, start_index=max(start - 3, 0)), height=640)
 
 
 def page_incidents():
@@ -420,7 +340,7 @@ def page_incidents():
             a1, a2 = st.columns([1.1, 1])
             with a1:
                 st.markdown("<div class='sec'>What happened</div><div class='tl'>" + "".join(
-                    f"<div class='s' style='--c:{'#ff5d63' if txt.startswith('ALERT') else '#4f8cff'}'>"
+                    f"<div class='s' style='--c:{'#e5484d' if txt.startswith('ALERT') else '#555'}'>"
                     f"<b>{hm(t)}</b> &nbsp;{escape(txt.replace('ALERT ', '⚠ '))}</div>" for t, txt in inc.timeline)
                     + "</div>", unsafe_allow_html=True)
                 prof = agent.threat.profiles.get(inc.entity_id) if inc.entity_id else None
@@ -499,8 +419,8 @@ def page_entities():
         prof = agent.threat.profiles.get(e["entity_id"])
         score = prof.score if prof else 0
         c = RISK[risk_level(score)]
-        known = (f"{badge('known', '#3ecf8e')} <span class='meta'>{escape(e['known_name'] or '')}</span>"
-                 if e["known"] else badge("unknown", "#7f8aa3"))
+        known = (f"{badge('known', '#46a758')} <span class='meta'>{escape(e['known_name'] or '')}</span>"
+                 if e["known"] else badge("unknown", "#8a8a8a"))
         visits = "<br>".join(f"{hm(s) if hm(s) == hm(t) else hm(s) + '-' + hm(t)} · "
                              f"{', '.join(cfg.zone_name(z) for z in zs)}" for s, t, zs in e["episode_log"])
         entered = f" · entered {e['entries']}×" if e["entries"] else ""
@@ -532,7 +452,7 @@ def page_activity():
         if alerts:
             adf = pd.DataFrame(alerts)
             adf["time"] = pd.to_datetime(adf["ts"])
-            layers.append(alt.Chart(adf).mark_rule(strokeDash=[4, 3], opacity=.6, color="#ff5d63").encode(
+            layers.append(alt.Chart(adf).mark_rule(strokeDash=[4, 3], opacity=.6, color="#e5484d").encode(
                 x="time:T", tooltip=[alt.Tooltip("time:T", format="%H:%M"), "severity", "message"]))
         st.markdown("**What was seen where** · dashed red line = alert")
         st.altair_chart(alt.layer(*layers).properties(height=250), width="stretch")
@@ -574,12 +494,12 @@ def page_sources():
                                "older or third-party drone gives it a video file and whatever flight log it wrote. "
                                "The agent uses what it gets and switches off only what truly needs missing data.")
     st.graphviz_chart("""
-digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,filled" fillcolor="#121a28"
-  color="#2b3a55" fontcolor="#e6e9f0" fontname="Helvetica" fontsize=11]; edge [color="#4f8cff"];
+digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,filled" fillcolor="#1a1a1a"
+  color="#333333" fontcolor="#e6e6e6" fontname="Helvetica" fontsize=11]; edge [color="#d95b28"];
   a [label="Docked drone\\nlive video + full telemetry"]; b [label="Older DJI drone\\nMP4 + .SRT flight file"];
   c [label="Any drone\\nvideo + CSV flight log"]; d [label="Any camera\\nvideo / RTSP only"];
-  ad [label="Adapter layer\\nnormalise to Frame + Telemetry\\nmissing fields = None" fillcolor="#1a2b4a"];
-  ag [label="Same agent\\nperceive → remember → reason → act" fillcolor="#1a2b4a"];
+  ad [label="Adapter layer\\nnormalise to Frame + Telemetry\\nmissing fields = None" fillcolor="#2a1d17"];
+  ag [label="Same agent\\nperceive → remember → reason → act" fillcolor="#2a1d17"];
   a -> ad; b -> ad; c -> ad; d -> ad; ad -> ag; }""", width="stretch")
 
     st.markdown("<div class='sec'>What works with which drone</div>", unsafe_allow_html=True)
@@ -684,8 +604,8 @@ def page_process():
     page_head("How it was built", "The prompts I gave the AI coding assistant, what it produced, and the decisions "
                                   "I made along the way.")
     st.graphviz_chart("""
-digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,filled" fillcolor="#121a28"
-  color="#2b3a55" fontcolor="#e6e9f0" fontname="Helvetica" fontsize=11]; edge [color="#4f8cff"];
+digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,filled" fillcolor="#1a1a1a"
+  color="#333333" fontcolor="#e6e6e6" fontname="Helvetica" fontsize=11]; edge [color="#d95b28"];
   f [label="Frame + telemetry\\n(any drone, via adapters)"]; p [label="Perceive\\nrules or vision LLM → JSON"];
   m [label="Remember\\nre-ID, visits, dwell"]; r [label="Reason\\nrules + threat score"];
   a [label="Act\\nAUTO / NEEDS YOU / NOTIFY"]; e [label="Explain\\nincidents, Q&A, index"];
@@ -697,16 +617,25 @@ digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,fi
         st.info("docs/PROMPTS.md not found.")
 
 
+def page_footage():
+    page_head("Real footage", "Two real night drone clips, the keyframes the agent picked from them, and what the "
+                              "vision model said about each one. Below, try your own clip.")
+    real_clips_section()
+    st.markdown("<div class='sec'>Try your own clip</div>", unsafe_allow_html=True)
+    upload_section(cfg, client, vision_model(), alert_html)
+
+
 pg = st.navigation({
-    "Monitor": [st.Page(page_overview, title="Overview", icon="🏠", default=True),
-                st.Page(page_live, title="Live map", icon="🗺️"),
-                st.Page(page_incidents, title=f"Incidents ({len(incidents)})", icon="🧩")],
-    "Investigate": [st.Page(page_search, title="Search footage", icon="🔎"),
-                    st.Page(page_entities, title="People & vehicles", icon="👥"),
-                    st.Page(page_activity, title="Activity", icon="📈")],
-    "System": [st.Page(page_sources, title="Drone sources", icon="🛰️"),
-               st.Page(page_drill, title="Run a drill", icon="🧪"),
-               st.Page(page_process, title="How it was built", icon="🛠️")],
+    "Monitor": [st.Page(page_overview, title="Overview", icon=":material/space_dashboard:", default=True),
+                st.Page(page_live, title="Live map", icon=":material/map:"),
+                st.Page(page_incidents, title=f"Incidents ({len(incidents)})", icon=":material/report:")],
+    "Investigate": [st.Page(page_footage, title="Real footage & upload", icon=":material/videocam:"),
+                    st.Page(page_search, title="Search footage", icon=":material/search:"),
+                    st.Page(page_entities, title="People & vehicles", icon=":material/group:"),
+                    st.Page(page_activity, title="Activity", icon=":material/monitoring:")],
+    "System": [st.Page(page_sources, title="Drone sources", icon=":material/satellite_alt:"),
+               st.Page(page_drill, title="Run a drill", icon=":material/science:"),
+               st.Page(page_process, title="How it was built", icon=":material/build:")],
 })
 
 with st.sidebar:

@@ -5,8 +5,8 @@ from html import escape
 
 from .config import PropertyConfig
 
-KIND_COLOR = {"vehicle": "#4f8cff", "person": "#ff5d63", "animal": "#3ecf8e", "hazard": "#ff9f43", "object": "#a78bfa"}
-MODE_COLOR = {"PATROL": "#3ecf8e", "HOLD": "#ffb224", "TRACK": "#ff5d63", "ORBIT": "#ff9f43", "RTD": "#a78bfa"}
+KIND_COLOR = {"vehicle": "#5b8def", "person": "#e5484d", "animal": "#46a758", "hazard": "#f2994a", "object": "#9a8cd8"}
+MODE_COLOR = {"PATROL": "#46a758", "HOLD": "#e2b93b", "TRACK": "#e5484d", "ORBIT": "#f2994a", "RTD": "#9a8cd8"}
 OFFSETS = [(0, 0), (-34, 10), (34, 10), (-18, -14), (18, -14)]
 
 

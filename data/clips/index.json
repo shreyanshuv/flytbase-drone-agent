@@ -1,0 +1,18 @@
+[
+  {
+    "name": "parking",
+    "title": "23:50 · Parking lot, night patrol",
+    "file": "parking.webm",
+    "feed": "data/clip_parking.json",
+    "model": "gemini-3-flash-preview",
+    "caption": "Real night drone footage (free stock clip), downscaled for the web. Mapped to the demo property's driveway zone."
+  },
+  {
+    "name": "fire",
+    "title": "01:10 · Fire in the backyard",
+    "file": "fire.mp4",
+    "feed": "data/clip_fire.json",
+    "model": "gemini-3.1-flash-lite",
+    "caption": "Real night drone footage of a ground fire (free stock clip). Mapped to the demo property's backyard zone."
+  }
+]
