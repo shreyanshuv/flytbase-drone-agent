@@ -18,7 +18,8 @@ import streamlit.components.v1 as components
 ROOT = Path(__file__).resolve().parent
 
 try:  # Streamlit Cloud secrets -> env, before the LLM factory reads them
-    for _k in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "LLM_VISION_MODEL"):
+    for _k in ("LLM_API_KEY", "LLM_API_KEYS", *(f"LLM_API_KEY_{n}" for n in range(2, 10)),
+               "LLM_BASE_URL", "LLM_MODEL", "LLM_VISION_MODEL", "LLM_FALLBACK_MODELS"):
         if _k in st.secrets and not os.getenv(_k):
             os.environ[_k] = str(st.secrets[_k])
 except Exception:
@@ -38,7 +39,7 @@ from drone_agent.llm import get_client, text_model, vision_model  # noqa: E402
 from drone_agent.mapview import KIND_COLOR, MODE_COLOR  # noqa: E402
 from drone_agent.models import Frame, Telemetry  # noqa: E402
 from drone_agent.pipeline import SecurityAgent  # noqa: E402
-from drone_agent.qa import QAAgent, summarize  # noqa: E402
+from drone_agent.qa import QAAgent, summarize_ex  # noqa: E402
 from drone_agent.report import build_report, compress_timeline  # noqa: E402
 from drone_agent.report import incident_actions as actions_for  # noqa: E402
 from drone_agent.simulator import generate_feed, load_feed, load_legacy_demo  # noqa: E402
@@ -232,9 +233,11 @@ def page_overview():
             if n_critical else "✓ Nothing critical in this footage")
     skey = f"summary::{source}"
     if skey not in st.session_state:
-        st.session_state[skey] = summarize(index, client, text_model())
+        st.session_state[skey] = summarize_ex(index, client, text_model())
+    summary, summary_by = st.session_state[skey]
     st.markdown(f"<div class='banner' style='--c:{c}'><div class='t'>{head}</div>"
-                f"<div class='s'>{escape(st.session_state[skey])}</div></div>", unsafe_allow_html=True)
+                f"<div class='s'>{escape(summary)}</div><div class='meta'>Summary by {escape(summary_by)}</div></div>",
+                unsafe_allow_html=True)
 
     kinds = stats["entities_by_kind"]
     known = sum(1 for e in agent.tracker.entities.values() if e.known)
@@ -373,7 +376,11 @@ def page_incidents():
     c1, c2 = st.columns([3, 1])
     show = c1.segmented_control("Show", ["All", "Security", "Drone safety"], default="All",
                                 label_visibility="collapsed")
-    c2.download_button("Download incident report", build_report(agent, SOURCES[source], SOURCES[source]),
+    skey = f"summary::{source}"
+    if skey not in st.session_state:  # shared with the Overview banner: one AI call per footage per visit
+        st.session_state[skey] = summarize_ex(agent.index, client, text_model())
+    c2.download_button("Download incident report",
+                       build_report(agent, SOURCES[source], SOURCES[source], summary=st.session_state[skey]),
                        file_name=f"incident_report_{source}.md", mime="text/markdown", width="stretch")
     for inc in incidents:
         if show == "Security" and inc.category != "security" or show == "Drone safety" and inc.category != "safety":
@@ -640,9 +647,9 @@ def page_footage():
     status_strip()
     page_head("Real footage", "Two real night drone clips, the keyframes the agent picked from them, and what the "
                               "vision model said about each one. Below, try your own clip.")
-    real_clips_section()
+    real_clips_section(cfg, lambda inc, ag: incident_card(inc, ag), client, text_model())
     st.markdown("<div class='sec'>Try your own clip</div>", unsafe_allow_html=True)
-    upload_section(cfg, client, vision_model(), alert_html, lambda inc, ag: incident_card(inc, ag))
+    upload_section(cfg, client, vision_model(), alert_html, lambda inc, ag: incident_card(inc, ag), text_model())
 
 
 pg = st.navigation({
@@ -659,7 +666,8 @@ pg = st.navigation({
 })
 
 with st.sidebar:
-    st.caption(f"AI model: **{text_model()}**" if client else "AI model: off · rule-based fallback is answering")
+    st.caption(f"AI model: **{text_model()}** · {client.key_count} key(s), switches key when one runs out of quota"
+               if client else "AI model: off · rule-based fallback is answering")
     with st.expander("Rules in force"):
         th = cfg.th
         st.caption(f"Night {cfg.raw['night_hours']['start']}-{cfg.raw['night_hours']['end']} · loitering ≥ "

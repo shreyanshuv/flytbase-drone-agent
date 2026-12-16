@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from .pipeline import SecurityAgent
-from .qa import summarize
+from .qa import summarize_ex
 from .threat import Incident
 
 STATUS_WORD = {"executed": "done automatically", "approved": "approved by operator",
@@ -18,7 +18,7 @@ STATUS_WORD = {"executed": "done automatically", "approved": "approved by operat
 def incident_actions(agent: SecurityAgent, inc: Incident) -> list:
     """Actions the planner took for the alerts inside one incident."""
     return [a for a in agent.planner.actions
-            if any(a.ts == al.ts and a.alert_rule == al.rule_id for al in inc.alerts)]
+            if any(a.ts == al.ts and a.alert_rule == al.rule_id and a.entity_id == al.entity_id for al in inc.alerts)]
 
 
 def compress_timeline(timeline: list[tuple[datetime, str]]) -> list[tuple[datetime, datetime, str, int]]:
@@ -62,14 +62,16 @@ def incident_section(agent: SecurityAgent, n: int, inc: Incident) -> list[str]:
 
 
 def build_report(agent: SecurityAgent, title: str, source_note: str, client=None, model: str = "gpt-4o-mini",
-                 generated: datetime | None = None) -> str:
+                 generated: datetime | None = None, summary: tuple[str, str] | None = None) -> str:
+    """summary = (text, written by); pass one already computed to avoid spending AI quota again."""
+    text, by = summary or summarize_ex(agent.index, client, model)
     stats = agent.index.stats()
     incidents = agent.incidents()
     pending = [a for a in agent.planner.actions if a.status == "pending"]
     lines = [f"# Incident report: {title}", "",
              f"Generated {(generated or datetime.now()):%d %b %Y %H:%M} · Source: {source_note}",
              f"Footage {_clock(stats['feed_start'])} → {_clock(stats['feed_end'])} · {stats['frames']} frames analysed",
-             "", "## Summary", summarize(agent.index, client, model), "",
+             "", "## Summary", text, "", f"_Summary written by: {by}. Alerts and actions below come from fixed rules._", "",
              f"- Incidents: {len(incidents)} (from {len(agent.alerts)} alerts)",
              f"- Decisions waiting for a human: {len(pending)}", ""]
     if incidents:

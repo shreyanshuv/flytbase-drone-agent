@@ -30,9 +30,9 @@ class QueryTools:
         if self.agent is None:
             return []
         out = []
+        from .report import incident_actions  # local: report imports qa
         for inc in self.agent.incidents():
-            acts = [a for a in self.agent.planner.actions if any(a.ts == al.ts and a.alert_rule == al.rule_id
-                                                                 for al in inc.alerts)]
+            acts = incident_actions(self.agent, inc)
             out.append({"incident": inc.incident_id, "title": inc.title, "severity": inc.severity,
                         "risk_score": inc.risk, "from": _hm(inc.start.isoformat()), "to": _hm(inc.end.isoformat()),
                         "story": inc.narrative,
@@ -227,6 +227,11 @@ class QAAgent:
 
 def summarize(index: FrameIndex, client=None, model: str = "gpt-4o-mini") -> str:
     """One-sentence summary of the whole video."""
+    return summarize_ex(index, client, model)[0]
+
+
+def summarize_ex(index: FrameIndex, client=None, model: str = "gpt-4o-mini") -> tuple[str, str]:
+    """(summary, who wrote it): the AI model when a key works, otherwise the fixed template."""
     stats = index.stats()
     alerts = index.alerts()
     order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -239,12 +244,13 @@ def summarize(index: FrameIndex, client=None, model: str = "gpt-4o-mini") -> str
                 messages=[{"role": "system", "content": "Write ONE sentence (max 45 words) summarising this drone "
                                                          "security footage for the property owner. Use only the facts given."},
                           {"role": "user", "content": json.dumps(facts)}])
-            return resp.choices[0].message.content.strip()
+            used = getattr(client, "last_used", None)
+            return resp.choices[0].message.content.strip(), f"AI ({used[1] if used else model})"
         except Exception:
             pass
     kinds = stats["entities_by_kind"]
     start, end = _hm(stats["feed_start"]), _hm(stats["feed_end"])
-    worst = "; the most serious: " + ", ".join(a["title"].lower() for a in top) if top else ""
+    worst = "; the most serious: " + ", ".join(dict.fromkeys(a["title"].lower() for a in top)) if top else ""
     return (f"Between {start} and {end} the drone indexed {stats['frames']} frames, tracked "
             f"{kinds.get('vehicle', 0)} vehicles and {kinds.get('person', 0)} people, and raised "
-            f"{len(alerts)} alerts{worst}.")
+            f"{len(alerts)} alerts{worst}."), "fixed template (no AI key, or the AI was unavailable)"

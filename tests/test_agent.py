@@ -325,7 +325,7 @@ def test_upload_without_key_still_reports_fire(tmp_path):
     clip.write_bytes(FIRE_CLIP.read_bytes())
     res = _analyse(clip, "backyard", BASE.replace(hour=1), CFG, None, "unused")
     assert res["kept"] >= 2 and res["sampled"] > res["kept"], "scene-change filter drops frames"
-    assert "offline" in res["used"], "no key -> offline colour scan"
+    assert "offline" in res["used"], "no key -> offline scan"
     assert {a["rule_id"] for a in res["agent"].index.alerts()} == {"R1_HAZARD"}
     assert "Call fire services (101)" in res["report"] and "WAITING FOR A HUMAN" in res["report"]
 
@@ -357,6 +357,44 @@ def test_offline_vision_finds_fire_without_false_alarms_on_parking_lot():
     assert not any(lot), "street lights are not fire"
 
 
+INTRUDER_CLIP = Path(__file__).resolve().parents[1] / "data" / "test_clips" / "intruder_ai_generated.mp4"
+
+
+@pytest.mark.skipif(not INTRUDER_CLIP.exists(), reason="test clip not present")
+def test_upload_without_key_catches_night_intruder_and_lamp_is_not_fire(tmp_path):
+    """AI-generated test clip: a hooded figure walks past a lit gate at night. The lamp must not read as fire."""
+    from ui.footage import _analyse
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(INTRUDER_CLIP.read_bytes())
+    res = _analyse(clip, "perimeter_north", BASE.replace(hour=23, minute=50), CFG, None, "unused")
+    rules = {a["rule_id"] for a in res["agent"].index.alerts()}
+    assert "R1_HAZARD" not in rules, "a garden lamp is not a fire"
+    assert "R3_NIGHT_RESTRICTED" in rules, "moving figure on the perimeter at night -> intrusion"
+
+
+@pytest.mark.skipif(not FIRE_CLIP.exists(), reason="sample clip not present")
+def test_offline_fire_scan_needs_darkness():
+    import cv2
+    from drone_agent.cv_perception import is_fire
+    cap = cv2.VideoCapture(str(FIRE_CLIP))
+    ok, frame = cap.read()
+    cap.release()
+    assert ok and is_fire(frame)[0], "night fire frame is fire"
+    assert not is_fire(cv2.convertScaleAbs(frame, alpha=1.0, beta=120))[0], "same colours in daylight: no guess"
+
+
+def test_real_clips_have_incident_reports():
+    import json as _json
+    from drone_agent.report import build_report
+    from drone_agent.simulator import load_feed
+    index = _json.loads((Path(__file__).resolve().parents[1] / "data" / "clips" / "index.json").read_text(encoding="utf-8"))
+    for clip in index:
+        agent = SecurityAgent(CFG)
+        agent.run(load_feed(Path(__file__).resolve().parents[1] / clip["feed"]))
+        assert agent.incidents(), f"{clip['name']} produces incidents"
+        assert build_report(agent, clip["title"], "real clip").count("### ") == len(agent.incidents())
+
+
 def test_incident_report_lists_actions_and_pending_decisions(day):
     from drone_agent.report import build_report
     text = build_report(day, "Test day", "simulated feed")
@@ -371,3 +409,78 @@ def test_timeline_repeats_are_collapsed():
     steps = compress_timeline([(t, "fire at backyard"), (t + timedelta(seconds=20), "fire at backyard"),
                                (t + timedelta(seconds=40), "ALERT fire / smoke"), (t + timedelta(seconds=60), "fire at backyard")])
     assert [(s[2], s[3]) for s in steps] == [("fire at backyard", 2), ("ALERT fire / smoke", 1), ("fire at backyard", 1)]
+
+
+# ---------- API key rotation (fake clients, no network) ----------
+
+class _ApiError(Exception):
+    def __init__(self, status_code):
+        super().__init__(f"HTTP {status_code}")
+        self.status_code = status_code
+
+
+def _fake_client(behaviour, calls):
+    """behaviour: model -> status code to fail with, or None to succeed."""
+    def create(**kw):
+        calls.append(kw["model"])
+        code = behaviour.get(kw["model"])
+        if code:
+            raise _ApiError(code)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok"))])
+    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+
+@pytest.fixture
+def rotation():
+    from drone_agent import llm
+    llm._cooldown.clear()
+    llm._dead.clear()
+    yield llm
+    llm._cooldown.clear()
+    llm._dead.clear()
+
+
+def test_quota_error_switches_to_next_key_and_parks_the_used_one(rotation):
+    calls = {"k1": [], "k2": []}
+    plan = {"k1": {"m": 429}, "k2": {}}
+    client = rotation.RotatingClient(["k1", "k2"], lambda k: _fake_client(plan[k], calls[k]))
+    assert client.chat.completions.create(model="m", messages=[]).choices[0].message.content == "ok"
+    assert client.last_used == (1, "m")
+    client.chat.completions.create(model="m", messages=[])
+    assert len(calls["k1"]) == 1 and len(calls["k2"]) == 2, "an exhausted key is skipped, not retried every call"
+
+
+def test_bad_key_is_dropped_and_other_errors_are_not_swallowed(rotation):
+    calls = {"k1": [], "k2": []}
+    plan = {"k1": {"m": 401}, "k2": {"m": 500}}
+    client = rotation.RotatingClient(["k1", "k2"], lambda k: _fake_client(plan[k], calls[k]))
+    with pytest.raises(_ApiError):
+        client.chat.completions.create(model="m", messages=[])
+    assert 0 in rotation._dead and 1 not in rotation._dead, "500 is not the key's fault"
+
+
+def test_every_key_out_of_quota_falls_back_to_next_model(rotation):
+    calls = {"k1": [], "k2": []}
+    plan = {"k1": {"preview": 429}, "k2": {"preview": 429}}
+    client = rotation.RotatingClient(["k1", "k2"], lambda k: _fake_client(plan[k], calls[k]), ["lite"])
+    client.chat.completions.create(model="preview", messages=[])
+    assert client.last_used == (0, "lite")
+
+
+def test_keys_read_from_numbered_and_list_secrets(rotation, monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "a")
+    monkeypatch.setenv("LLM_API_KEY_2", "b")
+    monkeypatch.setenv("LLM_API_KEYS", "c, a")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert rotation.api_keys() == ["c", "a", "b"], "all keys, duplicates removed"
+
+
+def test_report_says_who_wrote_the_summary(day):
+    from drone_agent.qa import summarize_ex
+    from drone_agent.report import build_report
+    fake = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+        create=lambda **kw: SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="AI line."))]))))
+    text, by = summarize_ex(day.index, fake, "fake-model")
+    assert text == "AI line." and by.startswith("AI")
+    assert summarize_ex(day.index)[1].startswith("fixed template")
+    assert "Summary written by: AI" in build_report(day, "t", "s", summary=(text, by))

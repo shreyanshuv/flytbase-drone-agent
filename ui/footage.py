@@ -3,7 +3,7 @@
 Upload pipeline (same agent as everywhere else):
   sample frames -> keep scene changes -> describe each keyframe -> rules -> incidents -> report
 "Describe" is the vision AI when a key is configured (capped per upload to protect free quotas),
-otherwise an offline colour scan that can only find fire, and the page says so.
+otherwise an offline scan (fire at night by colour, moving figures by motion), and the page says so.
 """
 from __future__ import annotations
 
@@ -22,7 +22,10 @@ from drone_agent.config import ROOT, PropertyConfig
 from drone_agent.cv_perception import OfflineVision
 from drone_agent.perception import LLMPerception
 from drone_agent.pipeline import SecurityAgent
+from drone_agent.llm import get_client
+from drone_agent.qa import summarize_ex
 from drone_agent.report import build_report
+from drone_agent.simulator import load_feed
 from video.process_video import sample_keyframes
 
 CLIPS_INDEX = ROOT / "data" / "clips" / "index.json"
@@ -42,7 +45,39 @@ def _keyframe_grid(frames: list[dict], cols: int = 4) -> None:
                         f"<div class='kf'>{escape(f['description'])}</div>", unsafe_allow_html=True)
 
 
-def real_clips_section() -> None:
+def _clip_agent(feed_path: str, cfg: PropertyConfig) -> SecurityAgent:
+    # Not cached on purpose: 8-13 frames take milliseconds, and a cached agent would outlive a code update.
+    agent = SecurityAgent(cfg)
+    agent.run(load_feed(ROOT / feed_path))
+    return agent
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _clip_summary(feed_path: str, use_ai: bool, model: str) -> tuple[str, str]:
+    """Cached across visitors for an hour: the clips never change, so one AI call per clip is enough."""
+    agent = _clip_agent(feed_path, PropertyConfig.load())
+    return summarize_ex(agent.index, get_client() if use_ai else None, model)
+
+
+def _clip_incidents(clip: dict, cfg: PropertyConfig, incident_card: Callable, client, model: str) -> None:
+    agent = _clip_agent(clip["feed"], cfg)
+    incidents = agent.incidents()
+    worst = incidents[0].severity if incidents else "low"
+    head = f"{len(incidents)} incident(s) from this clip" if incidents else "No incidents in this clip"
+    summary, by = _clip_summary(clip["feed"], client is not None, model)
+    report = build_report(agent, clip["title"], f"real drone clip, described by {clip['model']}", summary=(summary, by))
+    a, b = st.columns([2.2, 1], gap="large", vertical_alignment="center")
+    a.markdown(f"<div class='banner' style='--c:var(--sev-{worst})'><div class='t'>{head}</div>"
+               f"<div class='s'>{escape(summary)}</div><div class='meta'>Summary by {escape(by)}</div></div>",
+               unsafe_allow_html=True)
+    b.download_button("Download report", report, file_name=f"incident_report_{clip['name']}.md",
+                      mime="text/markdown", type="primary", width="stretch", key=f"rep_{clip['name']}")
+    with st.expander(f"Incidents ({len(incidents)}): what happened, what the drone did, what waits for you"):
+        for inc in incidents:
+            incident_card(inc, agent)
+
+
+def real_clips_section(cfg: PropertyConfig, incident_card: Callable, client=None, model: str = "") -> None:
     if not CLIPS_INDEX.exists():
         st.caption("No real clips processed yet.")
         return
@@ -60,6 +95,7 @@ def real_clips_section() -> None:
             with st.container(height=360, border=False):
                 _keyframe_grid([{"image_path": f.get("image_path"), "description": f["description"],
                                  "when": datetime.fromisoformat(f["ts"]).strftime("%H:%M:%S")} for f in feed], cols=2)
+        _clip_incidents(clip, cfg, incident_card, client, model)
 
 
 def _clip_seconds(path: Path) -> float:
@@ -70,7 +106,8 @@ def _clip_seconds(path: Path) -> float:
     return frames / fps
 
 
-def _analyse(path: Path, zone: str, start: datetime, cfg: PropertyConfig, client, model: str) -> dict:
+def _analyse(path: Path, zone: str, start: datetime, cfg: PropertyConfig, client, model: str,
+             text_model: str = "") -> dict:
     seconds = _clip_seconds(path)
     if seconds <= 0:
         return {"error": "Could not read this video. Try an MP4 (H.264)."}
@@ -89,20 +126,21 @@ def _analyse(path: Path, zone: str, start: datetime, cfg: PropertyConfig, client
     observations = []
     for t, img, _change in kept:
         try:
-            desc, dets = vision.describe_image(img, zone)
+            desc, dets = (offline.describe_moment(path, t, zone) if vision is offline
+                          else vision.describe_image(img, zone))
         except Exception as exc:  # quota / network: finish the clip offline and say so
-            notes.append(f"The vision AI stopped ({type(exc).__name__}); the rest was scanned offline (fire only).")
+            notes.append(f"The vision AI stopped ({type(exc).__name__}); the rest was scanned offline.")
             vision, used = offline, f"{model} + {offline.name}"
-            desc, dets = vision.describe_image(img, zone)
+            desc, dets = offline.describe_moment(path, t, zone)
         observations.append({"t": t, "description": desc, "image_path": str(img), "detections": dets})
 
     frames = frames_from_observations(observations, cfg, track=None, start=start, source="upload", default_zone=zone)
     agent = SecurityAgent(cfg)
     agent.run(frames)
     # summary + report built once here: re-running them on every page refresh would spend AI quota
-    report = build_report(agent, path.name, f"uploaded clip, described by {used}", client, model)
-    summary = report.split("## Summary\n", 1)[1].split("\n", 1)[0]
-    return {"summary": summary, "report": report, "seconds": seconds, "sampled": sampled, "kept": len(kept), "notes": notes, "agent": agent, "used": used,
+    summary, summary_by = summarize_ex(agent.index, client, text_model or model)
+    report = build_report(agent, path.name, f"uploaded clip, described by {used}", summary=(summary, summary_by))
+    return {"summary": summary, "summary_by": summary_by, "report": report, "seconds": seconds, "sampled": sampled, "kept": len(kept), "notes": notes, "agent": agent, "used": used,
             "frames": [{"image_path": f.image_path, "description": f.description, "when": f.ts.strftime("%H:%M:%S")}
                        for f in frames]}
 
@@ -128,7 +166,8 @@ def _render_result(res: dict, client, model: str, alert_html: Callable[[dict], s
                     f"<div class='kv'><span>Frames checked</span><b>{res['sampled']}</b></div>"
                     f"<div class='kv'><span>Keyframes kept</span><b>{res['kept']} ({saved:.0f}% fewer)</b></div>"
                     f"<div class='kv'><span>Described by</span><b>{escape(res['used'])}</b></div>"
-                    f"<div class='kv'><span>Decided by</span><b>fixed rules (property.json)</b></div>",
+                    f"<div class='kv'><span>Decided by</span><b>fixed rules (property.json)</b></div>"
+                    f"<div class='kv'><span>Summary by</span><b>{escape(res.get('summary_by', '-'))}</b></div>",
                     unsafe_allow_html=True)
         for note in res["notes"]:
             st.caption(note)
@@ -145,15 +184,21 @@ def _render_result(res: dict, client, model: str, alert_html: Callable[[dict], s
 
 
 def upload_section(cfg: PropertyConfig, client, model: str, alert_html: Callable[[dict], str],
-                   incident_card: Callable) -> None:
+                   incident_card: Callable, text_model: str = "") -> None:
     how = ("Each keyframe is described by the vision AI, then the same rules decide." if client else
-           "No AI key on this demo: keyframes get an offline colour scan that finds fire only. "
-           "Add a key to recognise people and vehicles too.")
+           "No AI key on this demo, so keyframes get an offline scan: fire at night by colour, and moving "
+           "figures by motion (shown as unidentified). Telling people, animals and vehicles apart needs the vision AI.")
     st.caption(f"Upload a drone clip and the agent processes it end to end: sampling, description, rules, "
                f"incidents and a downloadable report. {how}")
     up = st.file_uploader("Drone clip (MP4 / MOV, up to 90 s)", type=["mp4", "mov", "m4v", "webm", "avi"])
     c1, c2, c3 = st.columns([1, 1, 1])
-    zone = c1.selectbox("Where is the camera pointed?", list(cfg.zones), format_func=cfg.zone_name, key="up_zone")
+    zones = list(cfg.zones)
+    restricted = [z for z in zones if cfg.zone_flag(z, "restricted_at_night")]
+    zone = c1.selectbox("Where is the camera pointed?", zones, key="up_zone",
+                        index=zones.index(restricted[-1]) if restricted else 0,
+                        format_func=lambda z: cfg.zone_name(z) + (" · alerts on anyone at night" if z in restricted else ""),
+                        help="Zones marked 'alerts on anyone at night' raise a night intrusion for any unidentified "
+                             "person after 22:00. Elsewhere (e.g. the main gate) a person must linger before it alerts.")
     when = c2.time_input("Clock time of the first frame", value=dtime(23, 50), key="up_time")
     c3.markdown("<div style='height:1.75rem'></div>", unsafe_allow_html=True)
     go = c3.button("Analyse clip", type="primary", width="stretch", disabled=up is None)
@@ -163,7 +208,7 @@ def upload_section(cfg: PropertyConfig, client, model: str, alert_html: Callable
         path.write_bytes(up.getvalue())
         start = datetime.combine(datetime(2026, 12, 14).date(), when)
         with st.spinner("Sampling frames, describing keyframes, running the rules..."):
-            st.session_state["upload_result"] = {**_analyse(path, zone, start, cfg, client, model),
+            st.session_state["upload_result"] = {**_analyse(path, zone, start, cfg, client, model, text_model),
                                                  "video": str(path), "name": up.name}
     res = st.session_state.get("upload_result")
     if res:

@@ -31,6 +31,7 @@ class Action:
     mode: str | None = None        # drone mode this action puts the aircraft in
     status: str = "pending"        # auto/notify -> executed; approval -> pending until a human decides
     escalation: str | None = None
+    entity_id: int | None = None   # who the alert was about, so incidents list only their own actions
 
 
 # rule_id -> [(autonomy, name, detail template, resulting drone mode)]
@@ -84,7 +85,7 @@ class ActionPlanner:
         for autonomy, name, detail, mode in PLAYBOOK.get(alert.rule_id, []):
             act = Action(len(self.actions) + 1, alert.ts, alert.rule_id, name, autonomy,
                          detail.format(zone=self.cfg.zone_name(alert.zone)), mode,
-                         status="executed" if autonomy in (AUTO, NOTIFY) else "pending")
+                         status="executed" if autonomy in (AUTO, NOTIFY) else "pending", entity_id=alert.entity_id)
             if autonomy == APPROVAL and alert.severity == "critical":
                 act.escalation = "auto-escalates to owner if not approved within 60 s"
             if mode:
