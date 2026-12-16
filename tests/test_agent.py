@@ -299,3 +299,16 @@ def test_legacy_drone_demo_end_to_end():
     assert {"R3_NIGHT_RESTRICTED", "R4_LOITERING", "R2_CLIMBING", "S2_ALTITUDE"} <= rules
     assert "S1_BATTERY" not in rules        # the legacy drone does not report battery
     assert agent.incidents()[0].title == "Intrusion: Man in dark jacket"
+
+
+def test_merge_feeds_orders_clips_into_one_night():
+    from scripts.merge_feeds import merge_feeds
+    fire = frames_from_observations([{"t": t, "description": "Flames and smoke in the backyard"} for t in (0, 20)],
+                                    CFG, track=None, start=BASE.replace(hour=1), source="video_only")
+    lot = frames_from_observations([{"t": t, "description": "Unknown van parked on the driveway"} for t in (0, 20)],
+                                   CFG, track=None, start=BASE.replace(hour=0), source="video_only")
+    merged = merge_feeds([fire, lot])
+    assert [f.frame_id for f in merged] == [1, 2, 3, 4]
+    assert [f.ts for f in merged] == sorted(f.ts for f in merged)
+    assert merged[0].telemetry.zone == "driveway" and merged[-1].telemetry.zone == "backyard"
+    assert fire[0].frame_id == 1 and lot[0].frame_id == 1, "inputs are not mutated"

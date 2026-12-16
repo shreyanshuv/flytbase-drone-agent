@@ -125,7 +125,8 @@ def main() -> None:
         else:
             description, dets = f"Keyframe at {t:.1f}s (dry run, scene change {change:.2f})", []
         abs_path = Path(path).resolve()
-        rel = str(abs_path.relative_to(ROOT)) if abs_path.is_relative_to(ROOT) else str(abs_path)
+        # POSIX slashes so the saved path also resolves on Linux (Streamlit Cloud).
+        rel = abs_path.relative_to(ROOT).as_posix() if abs_path.is_relative_to(ROOT) else abs_path.as_posix()
         observations.append({"t": t * (args.time_scale if track is None else 1.0), "description": description,
                              "image_path": rel, "detections": dets})
         print(f"[{n}/{len(kept)}] t={t:.1f}s {description}")

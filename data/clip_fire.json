@@ -1,0 +1,306 @@
+[
+  {
+    "frame_id": 1,
+    "ts": "2026-12-15T01:10:00",
+    "description": "A fire is burning in the backyard area with visible flames and smoke.",
+    "source": "video_only",
+    "image_path": "data/real_frames/fire/frame_0001.jpg",
+    "telemetry": {
+      "zone": "backyard",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "hazard",
+        "category": "fire",
+        "label": "Fire",
+        "zone": "backyard",
+        "color": "orange",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "stationary",
+        "attributes": {},
+        "confidence": 1.0,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 2,
+    "ts": "2026-12-15T01:10:20",
+    "description": "Multiple fires are burning in a wooded area at night.",
+    "source": "video_only",
+    "image_path": "data/real_frames/fire/frame_0002.jpg",
+    "telemetry": {
+      "zone": "backyard",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "hazard",
+        "category": "fire",
+        "label": "Fire",
+        "zone": "backyard",
+        "color": "orange",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "moving",
+        "attributes": {},
+        "confidence": 1.0,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 3,
+    "ts": "2026-12-15T01:10:40",
+    "description": "Multiple small fires are burning in the wooded backyard area at night.",
+    "source": "video_only",
+    "image_path": "data/real_frames/fire/frame_0003.jpg",
+    "telemetry": {
+      "zone": "backyard",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "hazard",
+        "category": "fire",
+        "label": "Fire",
+        "zone": "backyard",
+        "color": "orange",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "moving",
+        "attributes": {},
+        "confidence": 0.98,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 4,
+    "ts": "2026-12-15T01:11:00",
+    "description": "Multiple fires are burning in the wooded backyard area at night.",
+    "source": "video_only",
+    "image_path": "data/real_frames/fire/frame_0004.jpg",
+    "telemetry": {
+      "zone": "backyard",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "hazard",
+        "category": "fire",
+        "label": "Fire",
+        "zone": "backyard",
+        "color": "orange",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "stationary",
+        "attributes": {},
+        "confidence": 1.0,
+        "text": "",
+        "entity_id": null
+      },
+      {
+        "kind": "hazard",
+        "category": "smoke",
+        "label": "Smoke",
+        "zone": "backyard",
+        "color": "grey",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "moving",
+        "attributes": {},
+        "confidence": 0.95,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 5,
+    "ts": "2026-12-15T01:11:20",
+    "description": "An aerial view of a fire burning in a wooded area at night.",
+    "source": "video_only",
+    "image_path": "data/real_frames/fire/frame_0005.jpg",
+    "telemetry": {
+      "zone": "backyard",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "hazard",
+        "category": "fire",
+        "label": "Fire",
+        "zone": "backyard",
+        "color": "orange",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "moving",
+        "attributes": {},
+        "confidence": 1.0,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 6,
+    "ts": "2026-12-15T01:11:40",
+    "description": "An aerial view of a backyard at night showing two distinct areas of active fire burning among trees.",
+    "source": "video_only",
+    "image_path": "data/real_frames/fire/frame_0006.jpg",
+    "telemetry": {
+      "zone": "backyard",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "hazard",
+        "category": "fire",
+        "label": "Fire",
+        "zone": "backyard",
+        "color": "orange",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "moving",
+        "attributes": {},
+        "confidence": 1.0,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 7,
+    "ts": "2026-12-15T01:12:00",
+    "description": "An aerial view of a fire burning in the backyard at night.",
+    "source": "video_only",
+    "image_path": "data/real_frames/fire/frame_0007.jpg",
+    "telemetry": {
+      "zone": "backyard",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "hazard",
+        "category": "fire",
+        "label": "Fire",
+        "zone": "backyard",
+        "color": "orange",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "moving",
+        "attributes": {},
+        "confidence": 1.0,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 8,
+    "ts": "2026-12-15T01:12:20",
+    "description": "An aerial view of a backyard at night showing multiple active fires burning among trees.",
+    "source": "video_only",
+    "image_path": "data/real_frames/fire/frame_0008.jpg",
+    "telemetry": {
+      "zone": "backyard",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "hazard",
+        "category": "fire",
+        "label": "Fire",
+        "zone": "backyard",
+        "color": "orange",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "moving",
+        "attributes": {},
+        "confidence": 1.0,
+        "text": "",
+        "entity_id": null
+      },
+      {
+        "kind": "hazard",
+        "category": "smoke",
+        "label": "Smoke",
+        "zone": "backyard",
+        "color": "grey",
+        "make": null,
+        "model": null,
+        "clothing": null,
+        "role": null,
+        "action": "moving",
+        "attributes": {},
+        "confidence": 0.95,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  }
+]
