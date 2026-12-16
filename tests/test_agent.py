@@ -207,7 +207,9 @@ def test_alerts_fused_into_incidents(day):
     incidents = day.incidents()
     assert len(incidents) < len(day.alerts)
     first = incidents[0]
-    assert first.title == "Intrusion: Person in black hoodie" and len(first.alerts) == 3
+    assert first.title == "Intrusion: Person in black hoodie" and len(first.alerts) == 4
+    assert first.alerts[0].rule_id == "R8_STRANGER_NIGHT" and first.alerts[0].ts.strftime("%H:%M") == "23:50", \
+        "flagged the moment a stranger appears at night, before it becomes loitering"
     assert "inspecting gate lock" in first.narrative
 
 
@@ -484,3 +486,27 @@ def test_report_says_who_wrote_the_summary(day):
     assert text == "AI line." and by.startswith("AI")
     assert summarize_ex(day.index)[1].startswith("fixed template")
     assert "Summary written by: AI" in build_report(day, "t", "s", summary=(text, by))
+
+
+def test_chatbot_handles_greetings_and_unknown_questions(day):
+    from drone_agent.qa import QAAgent
+    qa = QAAgent(day.index, CFG.name, agent=day)
+    hello, _ = qa.ask("hi")
+    assert hello.startswith("Hi!") and "Try:" in hello
+    miss, _ = qa.ask("zebra crossing the moon")
+    assert "won't guess" in miss and "Try:" in miss
+
+
+def test_stranger_at_any_zone_at_night_is_flagged_but_known_guard_is_not(day):
+    strangers = [a for a in day.alerts if a.rule_id == "R8_STRANGER_NIGHT"]
+    assert [a.ts.strftime("%H:%M") for a in strangers] == ["23:50"]
+    assert all("guard" not in a.message.lower() for a in strangers)
+
+
+@pytest.mark.skipif(not INTRUDER_CLIP.exists(), reason="test clip not present")
+def test_upload_at_main_gate_flags_the_stranger(tmp_path):
+    from ui.footage import _analyse
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(INTRUDER_CLIP.read_bytes())
+    res = _analyse(clip, "main_gate", BASE.replace(hour=23, minute=50), CFG, None, "unused")
+    assert {a["rule_id"] for a in res["agent"].index.alerts()} == {"R8_STRANGER_NIGHT"}

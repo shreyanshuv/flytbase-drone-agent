@@ -52,7 +52,7 @@ describing real frames, the one-line summary, and answering questions through qu
 |---|---|
 | `drone_agent/perception.py` | Rule-based text parser + LLM/VLM perception, both normalised by `make_detection` |
 | `drone_agent/memory.py` | Entity re-identification, episodes (separate visits), entries, dwell time |
-| `drone_agent/rules.py` | 7 security rules + 4 telemetry safety rules, with de-duplication and cooldowns |
+| `drone_agent/rules.py` | 8 security rules + 4 telemetry safety rules, with de-duplication and cooldowns |
 | `drone_agent/adapters.py` | Drone-agnostic ingestion: DJI .SRT and CSV flight-log parsers, GPS-to-zone, source capability profiles |
 | `drone_agent/threat.py` | Cumulative per-entity risk score with evidence; fusing alerts into incidents |
 | `drone_agent/actions.py` | Playbook of drone actions, autonomy policy, flight-safety override, drone mode |

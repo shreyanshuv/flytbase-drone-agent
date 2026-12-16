@@ -5,7 +5,7 @@ given everything it has done so far?" Each observation adds evidence with points
 so the score is always explainable ("why is this 100?" -> the evidence chain).
 
 Incidents group the alerts that belong to one story (one intruder, one fire, one drone-health
-problem) so an operator reviews 5 incidents instead of 11 alerts.
+problem) so an operator reviews 7 incidents instead of 12 alerts on the scripted day.
 """
 from __future__ import annotations
 
@@ -130,10 +130,11 @@ class ThreatScorer:
 
 # ---------------- incidents ----------------
 INCIDENT_PRIORITY = ["R2_CLIMBING", "R3_NIGHT_RESTRICTED", "R1_HAZARD", "R4_LOITERING", "R5_UNKNOWN_VEHICLE_NIGHT",
-                     "R7_GATE_OPEN_NIGHT", "R6_REPEAT_VISITOR"]
+                     "R7_GATE_OPEN_NIGHT", "R8_STRANGER_NIGHT", "R6_REPEAT_VISITOR"]
 INCIDENT_TITLES = {"R2_CLIMBING": "Intrusion", "R3_NIGHT_RESTRICTED": "Intrusion", "R1_HAZARD": "Fire / smoke",
                    "R4_LOITERING": "Loitering", "R5_UNKNOWN_VEHICLE_NIGHT": "Suspicious vehicle",
-                   "R7_GATE_OPEN_NIGHT": "Gate left open", "R6_REPEAT_VISITOR": "Possible reconnaissance"}
+                   "R7_GATE_OPEN_NIGHT": "Gate left open", "R8_STRANGER_NIGHT": "Stranger at night",
+                   "R6_REPEAT_VISITOR": "Possible reconnaissance"}
 
 
 @dataclass

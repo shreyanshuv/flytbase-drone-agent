@@ -22,6 +22,7 @@ RECOMMENDATIONS = {
     "hazard": "Call fire services (101) and notify the owner now. Hold the drone at a safe stand-off upwind to keep eyes on the spread; do not fly through smoke.",
     "climbing": "Treat as an active intrusion: notify owner and on-site security, keep the drone tracking the individual with recording on, and contact police (112) if entry is confirmed.",
     "night_restricted": "Dispatch security to the zone, keep the drone on the individual, and switch on perimeter lights / talk-down speaker if available.",
+    "stranger_night": "Keep the drone on the person and record; it becomes loitering if they stay, or an intrusion if they enter a restricted zone. Notify the guard to check.",
     "loitering": "Keep the drone on station with continuous recording, send a guard to check, and use the speaker for a polite challenge before escalating.",
     "vehicle_night": "Capture the number plate on the next pass, keep recording until the vehicle leaves, and notify the owner if it returns.",
     "repeat": "Flag the vehicle for plate capture on every pass and share the sighting log with the owner; repeated slow passes can indicate reconnaissance.",
@@ -98,6 +99,12 @@ class RulesEngine:
                                      "critical", "security",
                                      f"Unidentified {det.label.lower()} in {z} during night hours, {t}.{self._history_note(e.entity_id, ep)}",
                                      "night_restricted"))
+            if (night and obs.new_episode and det.action != "climbing"
+                    and not self.cfg.zone_flag(zone, "restricted_at_night")):
+                drafts.append(_Draft(("stranger", e.entity_id, ep), "R8_STRANGER_NIGHT", "Stranger at night",
+                                     "medium", "security",
+                                     f"Unidentified {det.label.lower()} at {z} during night hours, {t}.{self._history_note(e.entity_id, ep)}",
+                                     "stranger_night"))
             if self.cfg.zone_flag(zone, "loiter_watch") and obs.dwell_s >= self.th["loiter_minutes"] * 60:
                 mins = int(obs.dwell_s // 60)
                 drafts.append(_Draft(("loiter", e.entity_id, ep), "R4_LOITERING", "Loitering",

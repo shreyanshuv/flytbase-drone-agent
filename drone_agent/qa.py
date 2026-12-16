@@ -127,7 +127,9 @@ class QAAgent:
             f"The footage runs from {stats['feed_start']} to {stats['feed_end']} (it crosses midnight). "
             "Answer only from tool results; never invent sightings. Use HH:MM times. "
             "If the tools return nothing relevant, say so. Be concise: 1-4 sentences or a short list. "
-            "When asked about risk or what to do, include the recommendation from the alerts.")
+            "When asked about risk or what to do, include the recommendation from the alerts. "
+            "If the user just greets you or asks what you can do, reply in one friendly sentence and suggest "
+            "two example questions about the footage.")
         messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
         trace = []
         for _ in range(5):
@@ -149,6 +151,9 @@ class QAAgent:
     def _ask_offline(self, question: str) -> tuple[str, list[dict]]:
         q = question.lower()
         trace: list[dict] = []
+        if SMALL_TALK.match(q):
+            return (f"Hi! I answer questions about the drone footage at {self.property_name}. "
+                    f"Right now: {summarize(self.index)}\n\n{EXAMPLES}"), trace
 
         def call(name, **args):
             result = getattr(self.tools, name)(**args)
@@ -220,9 +225,16 @@ class QAAgent:
 
         rows = call("search_detections", object_query=question)
         if not rows:
-            return "Insufficient information: nothing in the index matches that.", trace
+            return ("I couldn't find that in the footage. I only answer from what the drone recorded, "
+                    f"so I won't guess.\n\n{EXAMPLES}"), trace
         lines = [f"- {r['time']} {r['object']} at {r['zone'].replace('_', ' ')} ({r['action'] or 'seen'})" for r in rows]
         return f"{len(rows)} matching event(s):\n" + "\n".join(lines), trace
+
+
+SMALL_TALK = re.compile(r"^\s*(hi+|hello|hey+|yo|namaste|good (morning|afternoon|evening|night)|help|"
+                        r"thanks?|thank you|ok(ay)?|what can you do|who are you)\b[\s!?.]*")
+EXAMPLES = ("Try: \"What is the biggest threat tonight?\", \"Was anyone in the backyard?\", "
+            "\"What happened between 23:45 and 00:05?\" or \"Show all truck events\".")
 
 
 def summarize(index: FrameIndex, client=None, model: str = "gpt-4o-mini") -> str:
