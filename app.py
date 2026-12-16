@@ -35,6 +35,7 @@ for _mod in ("ui.style", "ui.player", "ui.footage"):
 
 from drone_agent.adapters import CAPABILITIES, SOURCE_PROFILES  # noqa: E402
 from drone_agent.config import PropertyConfig  # noqa: E402
+from drone_agent.history import OUTCOME, WHO, action_history  # noqa: E402
 from drone_agent.llm import get_client, text_model, vision_model  # noqa: E402
 from drone_agent.mapview import KIND_COLOR, MODE_COLOR  # noqa: E402
 from drone_agent.models import Frame, Telemetry  # noqa: E402
@@ -330,7 +331,55 @@ def page_live():
     first = next((a["frame_id"] for a in alerts if a["severity"] == "critical" and a["category"] == "security"), 1)
     start = next((n for n, f in enumerate(frames) if f["frame_id"] == first), 0)
     snaps = [snapshot(i) for i in range(len(frames))]   # rebuilt each run so approvals show up
-    components.html(player_html(cfg, snaps, start_index=max(start - 3, 0)), height=640)
+    components.html(player_html(cfg, snaps, start_index=max(start - 3, 0), alerts=map_alerts(),
+                                actions=map_actions()), height=720)
+
+
+def frame_index_at(ts: str) -> int:
+    """Index of the last snapshot at or before ts (alerts and actions are stamped with their snapshot's time)."""
+    return next((n for n in range(len(frames) - 1, -1, -1) if frames[n]["ts"] <= ts), 0)
+
+
+def map_alerts() -> list[dict]:
+    pos = {f["frame_id"]: n for n, f in enumerate(frames)}
+    return [{"n": pos.get(a["frame_id"], frame_index_at(a["ts"])), "t": hm(a["ts"]), "sev": a["severity"],
+             "color": SEV.get(a["severity"], "#8a8a8a"), "title": a["title"], "message": a["message"]} for a in alerts]
+
+
+def map_actions() -> list[dict]:
+    return [{"n": frame_index_at(a.ts.isoformat(timespec="seconds")), "t": hm(a.ts), "name": a.name,
+             "who": AUTONOMY[a.autonomy][0], "color": AUTONOMY[a.autonomy][1],
+             "status": OUTCOME.get(a.status, a.status), "why": a.reason or a.alert_rule}
+            for a in sorted(agent.planner.actions, key=lambda a: (a.ts, a.action_id))]
+
+
+def page_history():
+    status_strip()
+    page_head("Action history", "Every action the agent took or asked for, newest first: what it did, whether it did "
+                                "it on its own or needed you, why, and how it ended.")
+    rows = action_history(agent)
+    counts = {k: sum(1 for r in rows if r["who"] == v) for k, v in WHO.items()}
+    k = st.columns(4)
+    cards = [(len(rows), "actions in total"), (counts["auto"], "done by the drone on its own"),
+             (counts["notify"], "messages sent"), (counts["approval"], "needed a person")]
+    for col, (v, label) in zip(k, cards):
+        col.markdown(f"<div class='kpi'><div class='v'>{v}</div><div class='l'>{label}</div></div>",
+                     unsafe_allow_html=True)
+    st.write("")
+    c1, c2, c3 = st.columns([3.2, 1.6, 1])
+    who = c1.segmented_control("Who acted", ["All", *WHO.values()], default="All", label_visibility="collapsed")
+    outcome = c2.selectbox("Outcome", ["Any outcome", *OUTCOME.values()], label_visibility="collapsed")
+    shown = [r for r in rows if (who in (None, "All") or r["who"] == who)
+             and (outcome == "Any outcome" or r["outcome"] == outcome)]
+    df = pd.DataFrame(shown, columns=["time", "action", "who", "outcome", "why", "detail", "drone_mode", "incident",
+                                      "decided_at"])
+    c3.download_button("Download CSV", df.to_csv(index=False).encode("utf-8"), file_name=f"action_history_{source}.csv",
+                       mime="text/csv", width="stretch")
+    st.caption(f"Showing {len(shown)} of {len(rows)} actions. Approve or reject waiting ones on Overview or "
+               "Incidents; the decision shows up here with its time.")
+    st.dataframe(df, hide_index=True, width="stretch", height=520, column_config={
+        "drone_mode": st.column_config.TextColumn("drone mode"),
+        "decided_at": st.column_config.TextColumn("decided at")})
 
 
 def incident_card(inc, ag=None, interactive=False):
@@ -660,7 +709,8 @@ def page_footage():
 pg = st.navigation({
     "Monitor": [st.Page(page_overview, title="Overview", icon=":material/space_dashboard:", default=True),
                 st.Page(page_live, title="Live map", icon=":material/map:"),
-                st.Page(page_incidents, title=f"Incidents ({len(incidents)})", icon=":material/report:")],
+                st.Page(page_incidents, title=f"Incidents ({len(incidents)})", icon=":material/report:"),
+                st.Page(page_history, title="Action history", icon=":material/history:")],
     "Investigate": [st.Page(page_footage, title="Footage & upload", icon=":material/videocam:"),
                     st.Page(page_search, title="Search footage", icon=":material/search:"),
                     st.Page(page_entities, title="People & vehicles", icon=":material/group:"),

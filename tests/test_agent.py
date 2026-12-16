@@ -638,3 +638,33 @@ def test_incident_report_downloads_as_pdf():
     assert name.endswith(".pdf") and mime == "application/pdf"
     assert data.startswith(b"%PDF") and data.rstrip().endswith(b"%%EOF")
     assert data.count(b"/Type /Page\n") + data.count(b"/Type /Page ") >= 2, "7 incidents need more than one page"
+
+
+def test_action_history_lists_every_action_with_why_and_incident(day):
+    from drone_agent.history import action_history
+    rows = action_history(day)
+    assert len(rows) == len(day.planner.actions) > 0
+    assert rows[0]["time"] >= rows[-1]["time"] or rows[0]["id"] > rows[-1]["id"]   # newest first
+    assert all(r["why"] for r in rows)
+    assert any(r["who"] == "Needs a person" and r["outcome"] == "Waiting for you" for r in rows)
+    assert sum(1 for r in rows if r["incident"]) >= len(rows) // 2
+
+
+def test_human_decision_is_recorded_in_history():
+    from drone_agent.history import action_history
+    agent = SecurityAgent(CFG)
+    agent.run(generate_feed(CFG))
+    todo = next(a for a in agent.planner.actions if a.status == "pending")
+    agent.planner.decide(todo.action_id, True)
+    row = next(r for r in action_history(agent) if r["id"] == todo.action_id)
+    assert row["outcome"] == "Approved by you" and row["decided_at"]
+
+
+def test_live_map_player_carries_alert_and_action_logs():
+    from ui.player import player_html
+    html = player_html(CFG, [{"t": "x", "zone": "main_gate", "trail": [], "objects": [], "hot": [], "mode": "PATROL",
+                              "mc": "#fff", "side": "", "alert": None}],
+                       alerts=[{"n": 0, "t": "23:50", "sev": "high", "color": "#f00", "title": "Stranger", "message": "m"}],
+                       actions=[{"n": 0, "t": "23:50", "name": "Track person", "who": "AUTO", "color": "#0f0",
+                                 "status": "Done", "why": "Stranger at Main gate"}])
+    assert "Alerts so far" in html and "Actions so far" in html and "Track person" in html

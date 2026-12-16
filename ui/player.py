@@ -48,12 +48,17 @@ def base_map_svg(cfg: PropertyConfig) -> str:
     return "".join(out)
 
 
-def player_html(cfg: PropertyConfig, snapshots: list[dict], start_index: int = 0, height: int = 560) -> str:
-    """snapshots: [{t, zone, trail, objects:[{kind,label,zone}], hot:[zone], mode, mc, side, alert|None}]"""
+def player_html(cfg: PropertyConfig, snapshots: list[dict], start_index: int = 0, height: int = 560,
+                alerts: list[dict] | None = None, actions: list[dict] | None = None) -> str:
+    """snapshots: [{t, zone, trail, objects:[{kind,label,zone}], hot:[zone], mode, mc, side, alert|None}]
+    alerts:  [{n, t, sev, color, title, message}]   n = snapshot index the alert was raised on
+    actions: [{n, t, name, who, color, status, why}] the logs under the map show everything up to the current snapshot
+    """
     zones = cfg.raw["map"]["zones"]
     centers = {z: _center(r) for z, r in zones.items()}
     data = json.dumps({"frames": snapshots, "centers": centers, "kindColor": KIND_COLOR,
-                       "offset": DRONE_OFFSET, "start": start_index})
+                       "offset": DRONE_OFFSET, "start": start_index,
+                       "alerts": alerts or [], "actions": actions or []})
     return f"""<!DOCTYPE html><html><head><meta charset='utf-8'><style>{BASE_CSS}
 body {{margin:0; background:transparent; color:var(--text); font-family:'Geist',sans-serif;}}
 .wrap {{display:grid; grid-template-columns:1.35fr 1fr; gap:1rem; align-items:start;}}
@@ -86,6 +91,23 @@ body {{margin:0; background:transparent; color:var(--text); font-family:'Geist',
   border-left:3px solid var(--c); font-size:.84rem; color:var(--strong); opacity:0; transition:opacity .4s; pointer-events:none;}}
 .flash.on {{opacity:1;}}
 .mapbox {{position:relative;}}
+.ticks {{position:relative; height:18px; margin-top:.55rem; background:var(--panel); border:1px solid var(--line);}}
+.ticks .tk {{position:absolute; top:3px; width:3px; height:10px; background:var(--c); cursor:pointer; transform:translateX(-1px);}}
+.ticks .tk:hover {{height:12px; top:2px;}}
+.ticks .now {{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--strong); pointer-events:none;}}
+.tabs {{display:flex; gap:.3rem; margin-top:.7rem;}}
+.tabs button {{background:var(--panel); color:var(--muted); border:1px solid var(--line); padding:.3rem .7rem;
+  font-family:var(--mono); font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; cursor:pointer;}}
+.tabs button.on {{color:var(--strong); border-color:var(--accent);}}
+.log {{max-height:190px; overflow-y:auto; border:1px solid var(--line); border-top:0; background:var(--panel);}}
+.log .row {{display:grid; grid-template-columns:70px 1fr; gap:.5rem; padding:.35rem .6rem; border-left:2px solid var(--c);
+  border-bottom:1px solid var(--line); cursor:pointer; font-size:.8rem;}}
+.log .row:hover {{background:var(--panel2);}}
+.log .row.cur {{background:rgba(217,91,40,.10);}}
+.log .row .w {{font-family:var(--mono); font-size:.7rem; color:var(--muted);}}
+.log .row b {{color:var(--strong); font-weight:600;}}
+.log .row .x {{color:var(--muted); font-size:.75rem;}}
+.log .empty {{padding:.6rem; color:var(--muted); font-size:.8rem;}}
 </style></head><body>
 <div class='wrap'><div class='left'>
   <div class='ctrl'><button id='play'>▶ Play</button>
@@ -94,6 +116,9 @@ body {{margin:0; background:transparent; color:var(--text); font-family:'Geist',
   <div class='mapbox'>{base_map_svg(cfg)}<div class='flash' id='flash'></div></div>
   <div class='legend'>{''.join(f"<i style='background:{c}'></i>{k}" for k, c in KIND_COLOR.items())}
     &nbsp;· red outline = active alert · dashed = drone path</div>
+  <div class='ticks' id='ticks' title='Alerts on the timeline: click one to jump there'></div>
+  <div class='tabs'><button id='tab-a' class='on'></button><button id='tab-c'></button></div>
+  <div class='log' id='log'></div>
 </div><div class='side' id='side'></div></div>
 <script>
 const D = {data};
@@ -145,12 +170,37 @@ function draw(n, animate) {{
   $('side').innerHTML = f.side;
   $('clock').textContent = `${{n + 1}} / ${{F.length}} · ${{f.t}}`;
   pos.value = n;
+  if (typeof logs === 'function' && $('now')) logs(n);
   if (animate && f.alert) {{
     const el = $('flash'); el.style.setProperty('--c', f.alert.color);
     el.innerHTML = `<b>${{esc(f.alert.title)}}</b> · ${{esc(f.alert.message)}}`; el.classList.add('on');
     clearTimeout(flashT); flashT = setTimeout(() => el.classList.remove('on'), 2600);
   }}
 }}
+let tab = 'a';
+const AL = D.alerts, AC = D.actions, span = Math.max(F.length - 1, 1);
+$('ticks').innerHTML = AL.map(a => `<div class='tk' data-n='${{a.n}}' style='left:${{a.n / span * 100}}%; --c:${{a.color}}'
+  title='${{esc(a.t + " · " + a.title)}}'></div>`).join('') + "<div class='now' id='now'></div>";
+function logs(n) {{
+  const al = AL.filter(a => a.n <= n), ac = AC.filter(a => a.n <= n);
+  $('tab-a').textContent = `Alerts so far (${{al.length}})`;
+  $('tab-c').textContent = `Actions so far (${{ac.length}})`;
+  $('tab-a').classList.toggle('on', tab === 'a'); $('tab-c').classList.toggle('on', tab === 'c');
+  const rows = tab === 'a'
+    ? al.slice().reverse().map(a => `<div class='row${{a.n === n ? " cur" : ""}}' data-n='${{a.n}}' style='--c:${{a.color}}'>
+        <span class='w'>${{esc(a.t)}}</span><span><b>${{esc(a.title)}}</b> · ${{esc(a.sev)}}<br><span class='x'>${{esc(a.message)}}</span></span></div>`)
+    : ac.slice().reverse().map(a => `<div class='row${{a.n === n ? " cur" : ""}}' data-n='${{a.n}}' style='--c:${{a.color}}'>
+        <span class='w'>${{esc(a.t)}}</span><span><b>${{esc(a.name)}}</b> · ${{esc(a.who)}} · ${{esc(a.status)}}<br>
+        <span class='x'>${{esc(a.why)}}</span></span></div>`);
+  $('log').innerHTML = rows.join('') || `<div class='empty'>${{tab === 'a' ? 'No alerts yet at this point in the footage.'
+    : 'The drone has not had to act yet.'}}</div>`;
+  $('now').style.left = `${{n / span * 100}}%`;
+}}
+function jump(n) {{ stop(); i = n; draw(i, false); }}
+$('ticks').onclick = e => {{ const t = e.target.closest('.tk'); if (t) jump(+t.dataset.n); }};
+$('log').onclick = e => {{ const r = e.target.closest('.row'); if (r) jump(+r.dataset.n); }};
+$('tab-a').onclick = () => {{ tab = 'a'; logs(i); }};
+$('tab-c').onclick = () => {{ tab = 'c'; logs(i); }};
 function stop() {{ clearInterval(timer); timer = null; play.textContent = '▶ Play'; }}
 function start() {{
   if (i >= F.length - 1) i = 0;
