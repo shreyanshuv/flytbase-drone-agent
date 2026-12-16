@@ -24,6 +24,14 @@ try:  # Streamlit Cloud secrets -> env, before the LLM factory reads them
 except Exception:
     pass
 
+# Streamlit Cloud re-runs app.py after a git pull but keeps already-imported modules in memory, so an
+# updated ui/ file can be stale (ImportError on a new name). Reload our own UI modules every run; they are tiny.
+import importlib  # noqa: E402
+import sys  # noqa: E402
+for _mod in ("ui.style", "ui.player", "ui.footage"):
+    if _mod in sys.modules:
+        importlib.reload(sys.modules[_mod])
+
 from drone_agent.adapters import CAPABILITIES, SOURCE_PROFILES  # noqa: E402
 from drone_agent.config import PropertyConfig  # noqa: E402
 from drone_agent.llm import get_client, text_model, vision_model  # noqa: E402
