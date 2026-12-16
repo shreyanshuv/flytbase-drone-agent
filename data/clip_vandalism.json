@@ -1,0 +1,182 @@
+[
+  {
+    "frame_id": 1,
+    "ts": "2026-12-14T23:30:05",
+    "description": "A person in a dark hoodie is standing by a white wall and appears to be using a spray can.",
+    "source": "video_only",
+    "image_path": "data/real_frames/vandalism/frame_0002.jpg",
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "person",
+        "category": "person",
+        "label": "Person in black hoodie and blue jeans",
+        "zone": "perimeter_north",
+        "color": null,
+        "make": null,
+        "model": null,
+        "clothing": "black hoodie and blue jeans",
+        "role": null,
+        "action": "vandalising",
+        "attributes": {
+          "carrying": "spray can"
+        },
+        "confidence": 0.95,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 2,
+    "ts": "2026-12-14T23:30:25",
+    "description": "A person in a dark hoodie is spray painting graffiti on the white perimeter wall of a residential property.",
+    "source": "video_only",
+    "image_path": "data/real_frames/vandalism/frame_0003.jpg",
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "person",
+        "category": "person",
+        "label": "Person in black hoodie and blue jeans",
+        "zone": "perimeter_north",
+        "color": null,
+        "make": null,
+        "model": null,
+        "clothing": "black hoodie and blue jeans",
+        "role": null,
+        "action": "vandalising",
+        "attributes": {
+          "carrying": "spray paint can"
+        },
+        "confidence": 0.98,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 3,
+    "ts": "2026-12-14T23:30:45",
+    "description": "A person is spray painting graffiti on a white wall in front of a residential house.",
+    "source": "video_only",
+    "image_path": "data/real_frames/vandalism/frame_0004.jpg",
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "person",
+        "category": "person",
+        "label": "Person in black hoodie and blue jeans",
+        "zone": "perimeter_north",
+        "color": null,
+        "make": null,
+        "model": null,
+        "clothing": "black hoodie and blue jeans",
+        "role": null,
+        "action": "vandalising",
+        "attributes": {
+          "carrying": "spray paint can"
+        },
+        "confidence": 0.98,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 4,
+    "ts": "2026-12-14T23:31:05",
+    "description": "A person wearing a dark hoodie and jeans is spray painting graffiti on a white wall in front of a house.",
+    "source": "video_only",
+    "image_path": "data/real_frames/vandalism/frame_0005.jpg",
+    "telemetry": {
+      "zone": "perimeter_north",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "person",
+        "category": "person",
+        "label": "Person in black hoodie and blue jeans",
+        "zone": "perimeter_north",
+        "color": null,
+        "make": null,
+        "model": null,
+        "clothing": "black hoodie and blue jeans",
+        "role": null,
+        "action": "vandalising",
+        "attributes": {
+          "carrying": "spray paint can"
+        },
+        "confidence": 0.98,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  },
+  {
+    "frame_id": 5,
+    "ts": "2026-12-14T23:31:25",
+    "description": "A person in a black hoodie is standing on the sidewalk next to a wall with graffiti on it.",
+    "source": "video_only",
+    "image_path": "data/real_frames/vandalism/frame_0006.jpg",
+    "telemetry": {
+      "zone": "main_gate",
+      "lat": null,
+      "lon": null,
+      "altitude_m": null,
+      "battery_pct": null,
+      "wind_mps": null,
+      "heading_deg": null
+    },
+    "detections": [
+      {
+        "kind": "person",
+        "category": "person",
+        "label": "Person in black hoodie, blue jeans",
+        "zone": "main_gate",
+        "color": null,
+        "make": null,
+        "model": null,
+        "clothing": "black hoodie, blue jeans",
+        "role": null,
+        "action": "vandalising",
+        "attributes": {
+          "carrying": "spray paint can"
+        },
+        "confidence": 0.98,
+        "text": "",
+        "entity_id": null
+      }
+    ]
+  }
+]

@@ -1,11 +1,13 @@
 [
   {
-    "name": "parking",
-    "title": "23:50 · Parking lot, night patrol",
-    "file": "parking.webm",
-    "feed": "data/clip_parking.json",
-    "model": "gemini-3-flash-preview",
-    "caption": "Real night drone footage (free stock clip), downscaled for the web. Mapped to the demo property's driveway zone."
+    "name": "vandalism",
+    "title": "23:30 · Graffiti on the boundary wall",
+    "file": "vandalism.mp4",
+    "feed": "data/clip_vandalism.json",
+    "model": "gemini-3.1-flash-lite",
+    "ai_generated": true,
+    "caption": "AI-generated test clip (made with Gemini), not real footage: it stages a vandalism incident for the behaviour rules. Same pipeline and rules as the real clip below.",
+    "start_s": 1
   },
   {
     "name": "fire",

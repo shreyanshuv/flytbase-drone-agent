@@ -219,5 +219,23 @@
     "crowbar",
     "bat",
     "axe"
-  ]
+  ],
+  "hazards": {
+    "_note": "Hazard type -> words in the vision model's category. Sets the alert title, advice and drone actions; anything else is a generic 'Hazard'.",
+    "Fire / smoke": [
+      "fire",
+      "smoke",
+      "flame",
+      "burning",
+      "wildfire",
+      "explosion"
+    ],
+    "Flood": [
+      "flood",
+      "water",
+      "inundat",
+      "burst_pipe",
+      "leak"
+    ]
+  }
 }

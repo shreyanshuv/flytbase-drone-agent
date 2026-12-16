@@ -50,10 +50,21 @@ PLAYBOOK: dict[str, list[tuple[str, str, str, str | None]]] = {
         (AUTO, "Track intruder", "Keep target in frame inside {zone}", "TRACK"),
         (APPROVAL, "Floodlight + siren", "Switch on perimeter floodlights and siren", None),
     ],
-    "R1_HAZARD": [
+    # hazards: "R1_HAZARD:<hazard type from config>", else the generic "R1_HAZARD"
+    "R1_HAZARD:Fire / smoke": [
         (AUTO, "Reposition upwind", "Climb to 45 m upwind of {zone}; keep smoke source in frame", "ORBIT"),
-        (NOTIFY, "Notify owner + guard", "Critical push: smoke detected", None),
+        (NOTIFY, "Notify owner + guard", "Critical push: fire or smoke detected", None),
         (APPROVAL, "Call fire services (101)", "Dispatch with location and live view", None),
+    ],
+    "R1_HAZARD:Flood": [
+        (AUTO, "Hold & observe", "Hover at 30 m over {zone}, recording how far the water spreads", "HOLD"),
+        (NOTIFY, "Notify owner + guard", "Critical push: flooding detected", None),
+        (APPROVAL, "Call emergency services (112)", "Share location and live view; flag any people or cars in the water", None),
+    ],
+    "R1_HAZARD": [
+        (AUTO, "Hold & observe", "Hover at a safe distance over {zone}, continuous recording", "HOLD"),
+        (NOTIFY, "Notify owner + guard", "Critical push: hazard detected", None),
+        (APPROVAL, "Call emergency services (112)", "Share location and live view", None),
     ],
     "R5_UNKNOWN_VEHICLE_NIGHT": [
         (AUTO, "Orbit for plate", "Low orbit around the vehicle to capture the number plate", "ORBIT"),
@@ -91,7 +102,8 @@ class ActionPlanner:
 
     def plan(self, alert: Alert) -> list[Action]:
         out = []
-        for autonomy, name, detail, mode in PLAYBOOK.get(alert.rule_id, []):
+        steps = PLAYBOOK.get(f"{alert.rule_id}:{alert.title}") or PLAYBOOK.get(alert.rule_id, [])
+        for autonomy, name, detail, mode in steps:
             act = Action(len(self.actions) + 1, alert.ts, alert.rule_id, name, autonomy,
                          detail.format(zone=self.cfg.zone_name(alert.zone)), mode,
                          status="executed" if autonomy in (AUTO, NOTIFY) else "pending", entity_id=alert.entity_id)

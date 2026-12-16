@@ -28,6 +28,7 @@ class PropertyConfig:
         beh = raw.get("behaviours", {})
         self.behaviour_severity: dict[str, str] = {a: sev for sev in ("high", "critical") for a in beh.get(sev, [])}
         self.dangerous_objects: set[str] = set(raw.get("dangerous_objects", []))
+        self.hazard_types: dict[str, list[str]] = {k: v for k, v in raw.get("hazards", {}).items() if not k.startswith("_")}
         # alias -> zone_id, longest alias first so "main gate" beats "gate"
         pairs = [(alias.lower(), zone_id) for zone_id, z in self.zones.items() for alias in z.get("aliases", [])]
         self._aliases = sorted(pairs, key=lambda p: len(p[0]), reverse=True)
@@ -36,6 +37,10 @@ class PropertyConfig:
     def load(cls, path: str | Path | None = None) -> "PropertyConfig":
         with open(path or DEFAULT_CONFIG_PATH, encoding="utf-8") as fh:
             return cls(json.load(fh))
+
+    def hazard_title(self, category: str | None) -> str:
+        cat = (category or "").lower()
+        return next((title for title, words in self.hazard_types.items() if any(w in cat for w in words)), "Hazard")
 
     def is_night(self, ts: datetime) -> bool:
         t = ts.time()

@@ -42,6 +42,7 @@ from drone_agent.pipeline import SecurityAgent  # noqa: E402
 from drone_agent.qa import QAAgent, summarize_ex  # noqa: E402
 from drone_agent.report import build_report, compress_timeline  # noqa: E402
 from drone_agent.report import incident_actions as actions_for  # noqa: E402
+from drone_agent.report_pdf import report_file  # noqa: E402
 from drone_agent.simulator import generate_feed, load_feed, load_legacy_demo  # noqa: E402
 from drone_agent.threat import risk_level  # noqa: E402
 from ui.footage import real_clips_section, upload_section  # noqa: E402
@@ -57,7 +58,7 @@ KIND_ICON = {"vehicle": "", "person": "", "animal": "", "hazard": "", "object": 
 REAL_FEED = ROOT / "data" / "real_feed.json"
 SOURCES = {"native": "Docked drone · full telemetry", "legacy": "Older DJI drone · video + .SRT file"}
 if REAL_FEED.exists():
-    SOURCES["real"] = "Real clip · AI-described video"
+    SOURCES["real"] = "Night clips · AI-described video"
 
 st.markdown(page_style(), unsafe_allow_html=True)
 
@@ -383,9 +384,9 @@ def page_incidents():
     skey = f"summary::{source}"
     if skey not in st.session_state:  # shared with the Overview banner: one AI call per footage per visit
         st.session_state[skey] = summarize_ex(agent.index, client, text_model())
-    c2.download_button("Download incident report",
-                       build_report(agent, SOURCES[source], SOURCES[source], summary=st.session_state[skey]),
-                       file_name=f"incident_report_{source}.md", mime="text/markdown", width="stretch")
+    data, fname, mime = report_file(build_report(agent, SOURCES[source], SOURCES[source],
+                                                 summary=st.session_state[skey]), f"incident_report_{source}")
+    c2.download_button("Download incident report", data, file_name=fname, mime=mime, width="stretch")
     for inc in incidents:
         if show == "Security" and inc.category != "security" or show == "Drone safety" and inc.category != "safety":
             continue
@@ -649,8 +650,8 @@ digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,fi
 
 def page_footage():
     status_strip()
-    page_head("Real footage", "Two real night drone clips, the keyframes the agent picked from them, and what the "
-                              "vision model said about each one. Below, try your own clip.")
+    page_head("Footage", "A real night drone clip and an AI-generated test clip, the keyframes the agent picked "
+                         "from them, and what the vision model said about each one. Below, try your own clip.")
     real_clips_section(cfg, lambda inc, ag: incident_card(inc, ag), client, text_model())
     st.markdown("<div class='sec'>Try your own clip</div>", unsafe_allow_html=True)
     upload_section(cfg, client, vision_model(), alert_html, lambda inc, ag: incident_card(inc, ag), text_model())
@@ -660,7 +661,7 @@ pg = st.navigation({
     "Monitor": [st.Page(page_overview, title="Overview", icon=":material/space_dashboard:", default=True),
                 st.Page(page_live, title="Live map", icon=":material/map:"),
                 st.Page(page_incidents, title=f"Incidents ({len(incidents)})", icon=":material/report:")],
-    "Investigate": [st.Page(page_footage, title="Real footage & upload", icon=":material/videocam:"),
+    "Investigate": [st.Page(page_footage, title="Footage & upload", icon=":material/videocam:"),
                     st.Page(page_search, title="Search footage", icon=":material/search:"),
                     st.Page(page_entities, title="People & vehicles", icon=":material/group:"),
                     st.Page(page_activity, title="Activity", icon=":material/monitoring:")],

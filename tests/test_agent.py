@@ -601,6 +601,13 @@ def test_person_carrying_a_knife_is_flagged():
 def test_any_hazard_the_model_names_is_a_hazard_alert():
     agent = _run_described([{"kind": "hazard", "category": "flood", "zone_hint": "parking lot"}], hour=10, n=1)
     assert [a.rule_id for a in agent.alerts] == ["R1_HAZARD"] and agent.alerts[0].zone == "driveway"
+    inc = agent.incidents()[0]
+    assert inc.title.startswith("Flood:"), "a flood is not headed 'Fire / smoke'"
+    names = [a.name for a in agent.planner.actions]
+    assert "Call emergency services (112)" in names and not any("fire" in n.lower() for n in names)
+    assert "fire" not in agent.alerts[0].recommendation.lower()
+    other = _run_described([{"kind": "hazard", "category": "fallen tree", "zone_hint": "garden"}], hour=10, n=1)
+    assert other.incidents()[0].title.startswith("Hazard:"), "unknown hazard types get a generic heading"
 
 
 @pytest.mark.skipif(not REAL_FRAMES.exists(), reason="real keyframes not present")
@@ -619,3 +626,15 @@ def test_behaviour_words_come_from_config_not_code():
 def test_night_is_guessed_from_dark_footage():
     from drone_agent.cv_perception import clip_is_dark
     assert clip_is_dark(INTRUDER_CLIP)
+
+
+def test_incident_report_downloads_as_pdf():
+    from drone_agent.report import build_report
+    from drone_agent.report_pdf import report_file
+    agent = SecurityAgent(CFG)
+    agent.run(generate_feed(CFG))
+    odd = ("AI text with “quotes” – dashes → arrows, __under__ --dash-- ~~x~~ and ✅ 日本", "AI (test)")
+    data, name, mime = report_file(build_report(agent, "Day", "Day", summary=odd), "incident_report_day")
+    assert name.endswith(".pdf") and mime == "application/pdf"
+    assert data.startswith(b"%PDF") and data.rstrip().endswith(b"%%EOF")
+    assert data.count(b"/Type /Page\n") + data.count(b"/Type /Page ") >= 2, "7 incidents need more than one page"

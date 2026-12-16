@@ -1,4 +1,4 @@
-"""Footage page: the real night clips the agent analysed, and an upload box to run the agent on your own clip.
+"""Footage page: the night clips the agent analysed (one real, one AI-generated test clip), and an upload box to run the agent on your own clip.
 
 Upload pipeline (same agent as everywhere else):
   sample frames -> keep scene changes -> describe each keyframe -> rules -> incidents -> report
@@ -25,6 +25,7 @@ from drone_agent.pipeline import SecurityAgent
 from drone_agent.llm import get_client
 from drone_agent.qa import summarize_ex
 from drone_agent.report import build_report
+from drone_agent.report_pdf import report_file
 from drone_agent.simulator import load_feed
 from video.process_video import sample_keyframes
 
@@ -67,13 +68,14 @@ def _clip_incidents(clip: dict, cfg: PropertyConfig, incident_card: Callable, cl
     worst = incidents[0].severity if incidents else "low"
     head = f"{len(incidents)} incident(s) from this clip" if incidents else "No incidents in this clip"
     summary, by = _clip_summary(clip["feed"], client is not None, model)
-    report = build_report(agent, clip["title"], f"real drone clip, described by {clip['model']}", summary=(summary, by))
+    report = build_report(agent, clip["title"], f"{'AI-generated test clip' if clip.get('ai_generated') else 'real drone clip'}, described by {clip['model']}", summary=(summary, by))
     a, b = st.columns([2.2, 1], gap="large", vertical_alignment="center")
     a.markdown(f"<div class='banner' style='--c:var(--sev-{worst})'><div class='t'>{head}</div>"
                f"<div class='s'>{escape(summary)}</div><div class='meta'>Summary by {escape(by)}</div></div>",
                unsafe_allow_html=True)
-    b.download_button("Download report", report, file_name=f"incident_report_{clip['name']}.md",
-                      mime="text/markdown", type="primary", width="stretch", key=f"rep_{clip['name']}")
+    data, fname, mime = report_file(report, f"incident_report_{clip['name']}")
+    b.download_button("Download report", data, file_name=fname, mime=mime, type="primary", width="stretch",
+                      key=f"rep_{clip['name']}")
     with st.expander(f"Incidents ({len(incidents)}): what happened, what the drone did, what waits for you"):
         for inc in incidents:
             incident_card(inc, agent)
@@ -84,11 +86,12 @@ def real_clips_section(cfg: PropertyConfig, incident_card: Callable, client=None
         st.caption("No real clips processed yet.")
         return
     for clip in json.loads(CLIPS_INDEX.read_text(encoding="utf-8")):
-        st.markdown(f"<div class='sec'>{escape(clip['title'])}</div>", unsafe_allow_html=True)
+        tag = " · <span style='color:var(--sev-medium)'>AI-generated test clip</span>" if clip.get("ai_generated") else " · real drone footage"
+        st.markdown(f"<div class='sec'>{escape(clip['title'])}{tag}</div>", unsafe_allow_html=True)
         left, right = st.columns([1.1, 1], gap="large")
         video = ROOT / "data" / "clips" / clip["file"]
         if video.exists():
-            left.video(str(video), loop=True, muted=True)
+            left.video(str(video), loop=True, muted=True, start_time=clip.get("start_s", 0))
         left.caption(clip["caption"])
         feed = json.loads((ROOT / clip["feed"]).read_text(encoding="utf-8"))
         with right:
@@ -177,8 +180,9 @@ def _render_result(res: dict, client, model: str, alert_html: Callable[[dict], s
                     unsafe_allow_html=True)
         for note in res["notes"]:
             st.caption(note)
-        st.download_button("Download incident report", res["report"], file_name="incident_report.md",
-                           mime="text/markdown", type="primary", width="stretch")
+        data, fname, mime = report_file(res["report"], "incident_report")
+        st.download_button("Download incident report", data, file_name=fname, mime=mime, type="primary",
+                           width="stretch")
     if incidents:
         st.markdown("<div class='sec'>Incidents</div>", unsafe_allow_html=True)
         for inc in incidents:

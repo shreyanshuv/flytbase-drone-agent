@@ -138,7 +138,7 @@ class ThreatScorer:
 # ---------------- incidents ----------------
 INCIDENT_PRIORITY = ["R9_SUSPICIOUS_ACTIVITY", "R2_CLIMBING", "R3_NIGHT_RESTRICTED", "R1_HAZARD", "R4_LOITERING", "R5_UNKNOWN_VEHICLE_NIGHT",
                      "R7_GATE_OPEN_NIGHT", "R8_STRANGER_NIGHT", "R6_REPEAT_VISITOR"]
-INCIDENT_TITLES = {"R2_CLIMBING": "Intrusion", "R3_NIGHT_RESTRICTED": "Intrusion", "R1_HAZARD": "Fire / smoke",
+INCIDENT_TITLES = {"R2_CLIMBING": "Intrusion", "R3_NIGHT_RESTRICTED": "Intrusion", 
                    "R4_LOITERING": "Loitering", "R5_UNKNOWN_VEHICLE_NIGHT": "Suspicious vehicle",
                    "R7_GATE_OPEN_NIGHT": "Gate left open", "R8_STRANGER_NIGHT": "Stranger at night",
                    "R9_SUSPICIOUS_ACTIVITY": "Suspicious activity",
@@ -150,6 +150,11 @@ INCIDENT_TITLES = {"R2_CLIMBING": "Intrusion", "R3_NIGHT_RESTRICTED": "Intrusion
 GROUPABLE = {"R5_UNKNOWN_VEHICLE_NIGHT": "unknown vehicles", "R8_STRANGER_NIGHT": "unidentified people",
              "R1_HAZARD": None}
 GROUP_WINDOW = timedelta(minutes=10)
+
+
+def incident_word(rule_id: str, alert_title: str) -> str:
+    """Hazard incidents take the hazard type ("Flood", "Fire / smoke"); other rules a fixed word."""
+    return alert_title if rule_id == "R1_HAZARD" else INCIDENT_TITLES.get(rule_id, alert_title)
 
 
 @dataclass
@@ -195,7 +200,7 @@ def build_incidents(alerts: list[Alert], logs_by_entity: dict[int, list[tuple[da
             subject = f"{prof.label} at {where}"
         sev = max(group, key=lambda a: SEVERITY_ORDER[a.severity]).severity
         steps = list(logs_by_entity.get(eid, []))   # the entity's whole day: context, not just the alert window
-        incidents.append(Incident(0, f"{INCIDENT_TITLES.get(top.rule_id, top.title)}: {subject}", subject,
+        incidents.append(Incident(0, f"{incident_word(top.rule_id, top.title)}: {subject}", subject,
                                   "security" if top.category == "security" else "safety", sev,
                                   min(a.ts for a in group), max(a.ts for a in group), group,
                                   prof.score if prof else 0, steps, eid))
@@ -214,9 +219,12 @@ def build_incidents(alerts: list[Alert], logs_by_entity: dict[int, list[tuple[da
 
 def _group_similar(incidents: list[Incident]) -> list[Incident]:
     """Fold incidents made only of one groupable rule, on different entities within GROUP_WINDOW, into one."""
-    def rule_of(inc: Incident) -> str | None:
-        rules = {a.rule_id for a in inc.alerts}
-        return rules.pop() if len(rules) == 1 and next(iter(rules)) in GROUPABLE else None
+    def rule_of(inc: Incident) -> str | None:   # bucket key: rule, plus hazard type so floods and fires stay apart
+        rules = {(a.rule_id, a.title if a.rule_id == "R1_HAZARD" else "") for a in inc.alerts}
+        if len(rules) != 1 or next(iter(rules))[0] not in GROUPABLE:
+            return None
+        rule, kind = rules.pop()
+        return f"{rule}|{kind}"
 
     out: list[Incident] = []
     buckets: dict[str, list[Incident]] = {}
@@ -236,9 +244,10 @@ def _group_similar(incidents: list[Incident]) -> list[Incident]:
     return out
 
 
-def _merge(group: list[Incident], rule: str) -> Incident:
+def _merge(group: list[Incident], key: str) -> Incident:
     if len(group) == 1:
         return group[0]
+    rule, kind = key.split("|", 1)
     lead = max(group, key=lambda i: (SEVERITY_ORDER[i.severity], i.risk))
     names = list(dict.fromkeys(i.subject for i in group))
     noun = GROUPABLE[rule]
@@ -250,6 +259,6 @@ def _merge(group: list[Incident], rule: str) -> Incident:
         first_seen.setdefault(text, t)
     # identical steps from different cars sit together, so the timeline reads "parked at driveway x9" once
     timeline = sorted(steps, key=lambda s: (first_seen[s[1]], s[1], s[0]))
-    return Incident(0, f"{INCIDENT_TITLES.get(rule, lead.title.split(':')[0])}: {title_tail}", ", ".join(names),
+    return Incident(0, f"{incident_word(rule, kind or lead.alerts[0].title)}: {title_tail}", ", ".join(names),
                     lead.category, lead.severity, min(i.start for i in group), max(i.end for i in group),
                     alerts, lead.risk, timeline, lead.entity_id)

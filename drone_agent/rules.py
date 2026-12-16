@@ -19,7 +19,9 @@ from .memory import Observation
 from .models import Alert, Detection, Frame, hhmm
 
 RECOMMENDATIONS = {
-    "hazard": "Call fire services (101) and notify the owner now. Hold the drone at a safe stand-off upwind to keep eyes on the spread; do not fly through smoke.",
+    "hazard:Fire / smoke": "Call fire services (101) and notify the owner now. Hold the drone at a safe stand-off upwind to keep eyes on the spread; do not fly through smoke.",
+    "hazard:Flood": "Notify the owner now and check for people or vehicles caught in the water; call emergency services (112) if anyone is at risk. Keep the drone above the water and clear of power lines.",
+    "hazard": "Notify the owner now and keep the drone at a safe distance recording the scene; call emergency services (112) if people are at risk.",
     "climbing": "Treat as an active intrusion: notify owner and on-site security, keep the drone tracking the individual with recording on, and contact police (112) if entry is confirmed.",
     "night_restricted": "Dispatch security to the zone, keep the drone on the individual, and switch on perimeter lights / talk-down speaker if available.",
     "stranger_night": "Keep the drone on the person and record; it becomes loitering if they stay, or an intrusion if they enter a restricted zone. Notify the guard to check.",
@@ -87,8 +89,10 @@ class RulesEngine:
         drafts: list[_Draft] = []
 
         if det.kind == "hazard":
-            drafts.append(_Draft(("hazard", e.entity_id, ep), "R1_HAZARD", "Fire / smoke", "critical", "safety",
-                                 f"{det.label} detected at {z}, {t}.", "hazard"))
+            kind = self.cfg.hazard_title(det.category)
+            drafts.append(_Draft(("hazard", e.entity_id, ep), "R1_HAZARD", kind, "critical", "safety",
+                                 f"{det.label} detected at {z}, {t}.",
+                                 f"hazard:{kind}" if f"hazard:{kind}" in RECOMMENDATIONS else "hazard"))
 
         if det.kind == "person" and not e.known:
             carrying = (det.attributes or {}).get("carrying") or ""

@@ -1,0 +1,14 @@
+{
+  "video": "vandalism.mp4",
+  "sampled": 20,
+  "kept": 6,
+  "every_s": 0.5,
+  "threshold": 0.3,
+  "time_scale": 10.0,
+  "zone": "main_gate",
+  "source": "video_only",
+  "telemetry": null,
+  "vision_model": "gemini-3.1-flash-lite",
+  "ai_generated": true,
+  "note": "first keyframe was the export's black lead-in frame (no detections); dropped from the feed"
+}
