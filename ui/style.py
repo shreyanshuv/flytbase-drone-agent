@@ -9,6 +9,7 @@ PALETTE = {
 }
 SEV = {"critical": "#e5484d", "high": "#f2994a", "medium": "#e2b93b", "low": "#46a758", "info": "#8a8a8a"}
 RISK = {"critical": "#e5484d", "high": "#f2994a", "elevated": "#e2b93b", "low": "#46a758"}
+CHART_COLORS = [ACCENT, "#5b8def", "#e2b93b", "#46a758", "#9a8cd8", "#8a8a8a"]
 
 FONTS = ("@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700"
          "&family=Geist+Mono:wght@400;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap');")
@@ -16,7 +17,8 @@ FONTS = ("@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;5
 # Shared by the main page and the map player iframe (which cannot see the page's CSS).
 BASE_CSS = FONTS + """
 :root {--bg:#121212; --panel:#1a1a1a; --panel2:#202020; --line:#2a2a2a; --text:#d6d6d6; --strong:#f0f0f0;
-  --muted:#8a8a8a; --accent:#d95b28; --mono:'Geist Mono',ui-monospace,monospace; --serif:'Lora',Georgia,serif;}
+  --muted:#8a8a8a; --accent:#d95b28; --mono:'Geist Mono',ui-monospace,monospace; --serif:'Lora',Georgia,serif;
+  --sev-critical:#e5484d; --sev-high:#f2994a; --sev-medium:#e2b93b; --sev-low:#46a758; --sev-info:#8a8a8a;}
 .meta {font-size:.75rem; color:var(--muted);}
 .big {font-size:1.02rem; font-weight:600; color:var(--strong); margin:.25rem 0 .35rem 0;}
 .card {background:var(--panel); border:1px solid var(--line); border-radius:2px; padding:.85rem 1rem; margin-bottom:.7rem;}
@@ -38,6 +40,10 @@ BASE_CSS = FONTS + """
 .bar {height:4px; background:var(--panel2); overflow:hidden; margin:.25rem 0 .5rem 0;}
 .bar > div {height:100%;}
 .trow {display:flex; justify-content:space-between; font-size:.82rem;}
+.story {font-size:.82rem; color:var(--muted); line-height:1.45;}
+.line {font-size:.86rem; padding:.12rem 0;} .line:before {content:'– '; color:var(--muted);}
+.score {font-family:var(--mono); font-weight:600; color:var(--c);} .score.right {float:right;}
+.gap {margin-top:.35rem;}
 .mode {display:inline-block; font-family:var(--mono); font-weight:600; font-size:.72rem; letter-spacing:.1em;
   padding:.12rem .5rem; border:1px solid var(--c); color:var(--c);}
 """
@@ -76,9 +82,26 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, selec
 .cap th {color:var(--muted); font-weight:500; text-align:left; font-family:var(--mono); font-size:.7rem;
   text-transform:uppercase; letter-spacing:.06em;}
 .cap {border-collapse:collapse; width:100%;}
-.stButton button, .stDownloadButton button {border-radius:2px;}
-.stButton button[kind="primary"] {background:var(--accent); border-color:var(--accent); font-family:var(--mono);
-  text-transform:uppercase; letter-spacing:.08em; font-size:.75rem;}
+.ent {display:flex; justify-content:space-between; align-items:baseline;} .ent .big {margin:0;}
+.dec {padding-top:.4rem; font-size:.88rem;}
+.inc-title {font-family:var(--serif); font-size:1.3rem; color:var(--strong); margin-top:.3rem;}
+.risk {text-align:right;} .risk .n {font-family:var(--serif); font-size:2.2rem; line-height:1; color:var(--c);}
+.kf {font-size:.8rem; margin-bottom:.9rem; color:var(--text);}
+.kv {display:flex; justify-content:space-between; border-bottom:1px solid var(--line); padding:.35rem 0; font-size:.86rem;}
+.kv span {color:var(--muted);} .kv b {color:var(--strong); font-weight:500; text-align:right;}
+.stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {font-family:var(--serif); font-weight:400; color:var(--strong);}
+/* Streamlit's own widgets: same square corners and borders as the custom cards */
+[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"] details, [data-testid="stAlert"],
+[data-testid="stFileUploaderDropzone"], [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"],
+[data-testid="stImage"] img, video, [data-testid="stDataFrame"], .stButton button, .stDownloadButton button,
+[data-testid="stButtonGroup"] button, [data-testid="stPopover"] button {border-radius:2px !important;}
+[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"] details {border-color:var(--line) !important;}
+[data-testid="stFileUploaderDropzone"] {background:var(--panel); border:1px dashed #3a3a3a;}
+[data-testid="stExpander"] summary p {font-size:.88rem;}
+.stDownloadButton button[kind="primary"], .stButton button[kind="primary"] {background:var(--accent);
+  border-color:var(--accent); font-family:var(--mono); text-transform:uppercase; letter-spacing:.04em; font-size:.72rem;
+  padding-left:.4rem; padding-right:.4rem;}
+.stButton button p, .stDownloadButton button p {white-space:nowrap;}
 .st-key-ask_fab {position:fixed; bottom:26px; right:30px; z-index:1000; width:auto !important;}
 .st-key-ask_fab button {border-radius:2px; padding:.65rem 1.1rem; font-family:var(--mono); font-weight:600;
   text-transform:uppercase; letter-spacing:.08em; font-size:.75rem; background:var(--accent); color:white; border:0;

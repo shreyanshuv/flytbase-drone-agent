@@ -319,13 +319,15 @@ FIRE_CLIP = Path(__file__).resolve().parents[1] / "data" / "clips" / "fire.mp4"
 
 
 @pytest.mark.skipif(not FIRE_CLIP.exists(), reason="sample clip not present")
-def test_upload_sampling_only_without_key(tmp_path):
+def test_upload_without_key_still_reports_fire(tmp_path):
     from ui.footage import _analyse
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(FIRE_CLIP.read_bytes())
     res = _analyse(clip, "backyard", BASE.replace(hour=1), CFG, None, "unused")
     assert res["kept"] >= 2 and res["sampled"] > res["kept"], "scene-change filter drops frames"
-    assert res["agent"] is None, "no key -> no AI, no agent run"
+    assert "offline" in res["used"], "no key -> offline colour scan"
+    assert {a["rule_id"] for a in res["agent"].index.alerts()} == {"R1_HAZARD"}
+    assert "Call fire services (101)" in res["report"] and "WAITING FOR A HUMAN" in res["report"]
 
 
 @pytest.mark.skipif(not FIRE_CLIP.exists(), reason="sample clip not present")
@@ -340,3 +342,32 @@ def test_upload_with_vision_model_raises_fire_alert(tmp_path):
     res = _analyse(clip, "backyard", BASE.replace(hour=1), CFG, fake, "fake-vision")
     assert res["kept"] <= 12, "upload never sends more than the AI cap"
     assert {a["rule_id"] for a in res["agent"].index.alerts()} == {"R1_HAZARD"}
+
+
+REAL_FRAMES = Path(__file__).resolve().parents[1] / "data" / "real_frames"
+
+
+@pytest.mark.skipif(not REAL_FRAMES.exists(), reason="real keyframes not present")
+def test_offline_vision_finds_fire_without_false_alarms_on_parking_lot():
+    from drone_agent.cv_perception import OfflineVision
+    ov = OfflineVision(CFG)
+    fire = [ov.describe_image(p, "backyard")[1] for p in sorted((REAL_FRAMES / "fire").glob("*.jpg"))]
+    lot = [ov.describe_image(p, "driveway")[1] for p in sorted((REAL_FRAMES / "parking").glob("*.jpg"))]
+    assert all(d and d[0].kind == "hazard" for d in fire), "every fire keyframe flagged"
+    assert not any(lot), "street lights are not fire"
+
+
+def test_incident_report_lists_actions_and_pending_decisions(day):
+    from drone_agent.report import build_report
+    text = build_report(day, "Test day", "simulated feed")
+    assert text.startswith("# Incident report: Test day")
+    assert "WAITING FOR A HUMAN" in text and "Call police (112)" in text
+    assert text.count("### ") == len(day.incidents())
+
+
+def test_timeline_repeats_are_collapsed():
+    from drone_agent.report import compress_timeline
+    t = BASE.replace(hour=1)
+    steps = compress_timeline([(t, "fire at backyard"), (t + timedelta(seconds=20), "fire at backyard"),
+                               (t + timedelta(seconds=40), "ALERT fire / smoke"), (t + timedelta(seconds=60), "fire at backyard")])
+    assert [(s[2], s[3]) for s in steps] == [("fire at backyard", 2), ("ALERT fire / smoke", 1), ("fire at backyard", 1)]

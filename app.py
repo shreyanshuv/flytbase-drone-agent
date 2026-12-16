@@ -31,11 +31,13 @@ from drone_agent.mapview import KIND_COLOR, MODE_COLOR  # noqa: E402
 from drone_agent.models import Frame, Telemetry  # noqa: E402
 from drone_agent.pipeline import SecurityAgent  # noqa: E402
 from drone_agent.qa import QAAgent, summarize  # noqa: E402
+from drone_agent.report import build_report, compress_timeline  # noqa: E402
+from drone_agent.report import incident_actions as actions_for  # noqa: E402
 from drone_agent.simulator import generate_feed, load_feed, load_legacy_demo  # noqa: E402
 from drone_agent.threat import risk_level  # noqa: E402
 from ui.footage import real_clips_section, upload_section  # noqa: E402
 from ui.player import player_html  # noqa: E402
-from ui.style import RISK, SEV, page_style  # noqa: E402
+from ui.style import CHART_COLORS, RISK, SEV, page_style  # noqa: E402
 
 st.set_page_config(page_title="Drone Security Analyst Agent", page_icon="🛰️", layout="wide",
                    initial_sidebar_state="expanded")
@@ -104,7 +106,7 @@ def threat_html(rows) -> str:
     out = []
     for label, score in rows:
         c = RISK[risk_level(score)]
-        out.append(f"<div class='trow'><span>{escape(label)}</span><span style='color:{c};font-weight:700'>{score}"
+        out.append(f"<div class='trow'><span>{escape(label)}</span><span class='score' style='--c:{c}'>{score}"
                    f" · {risk_level(score)}</span></div><div class='bar'><div style='width:{max(score, 3)}%;"
                    f"background:{c}'></div></div>")
     return "".join(out)
@@ -115,12 +117,12 @@ def page_head(title: str, subtitle: str):
 
 
 def incident_actions(inc):
-    return [a for a in agent.planner.actions if any(a.ts == al.ts and a.alert_rule == al.rule_id for al in inc.alerts)]
+    return actions_for(agent, inc)
 
 
 def decision_buttons(act, key_prefix=""):
-    b0, b1, b2 = st.columns([2.4, 1, 1])
-    b0.markdown(f"<div style='padding-top:.45rem;font-size:.88rem'>⏳ <b>{escape(act.name)}</b><br>"
+    b0, b1, b2 = st.columns([1.7, 1.2, 1])
+    b0.markdown(f"<div class='dec'><b>{escape(act.name)}</b><br>"
                 f"<span class='meta'>{escape(act.detail)}</span></div>", unsafe_allow_html=True)
     if b1.button("Approve", key=f"{key_prefix}ap{act.action_id}", type="primary", width="stretch"):
         agent.planner.decide(act.action_id, True)
@@ -216,6 +218,7 @@ if st.button("💬  Ask the agent", key="ask_fab"):
 # =============== pages ===============
 def page_overview():
     status_strip()
+    page_head("Overview", "What the drone saw, what it did on its own, and what is waiting for you.")
     c = SEV[worst]
     head = (f"⚠ {n_critical} critical incident{'s' if n_critical != 1 else ''} need attention"
             if n_critical else "✓ Nothing critical in this footage")
@@ -254,12 +257,12 @@ def page_overview():
         st.markdown("<div class='sec'>Top incidents</div>", unsafe_allow_html=True)
         for inc in incidents[:3]:
             rc = RISK[risk_level(inc.risk)]
-            risk = (f"<span style='float:right;color:{rc};font-weight:800'>risk {inc.risk}</span>"
+            risk = (f"<span class='score right' style='--c:{rc}'>risk {inc.risk}</span>"
                     if inc.category == "security" else "")
-            story = " → ".join(f"{hm(t)} {s.replace('ALERT ', '⚠ ')}" for t, s in inc.timeline[-6:])
+            story = " → ".join(f"{hm(t)} {s.replace('ALERT ', 'Alert: ')}" for t, s in inc.timeline[-6:])
             st.markdown(f"<div class='card'>{risk}{badge(inc.severity, SEV[inc.severity])} <span class='meta'>"
                         f"{hm(inc.start)}-{hm(inc.end)}</span><div class='big'>{escape(inc.title)}</div>"
-                        f"<div class='meta' style='font-size:.82rem'>{escape(story)}</div></div>", unsafe_allow_html=True)
+                        f"<div class='story'>{escape(story)}</div></div>", unsafe_allow_html=True)
     with right:
         st.markdown("<div class='sec'>Alert feed · newest first</div>", unsafe_allow_html=True)
         with st.container(height=560, border=False):
@@ -284,11 +287,11 @@ def snapshot(i: int) -> dict:
             f"<span>⬆ {fnum(fr['altitude_m'], unit=' m')}</span><span>💨 {fnum(fr['wind_mps'], '{:.1f}', ' m/s')}</span>"
             f"</div></div>"]
     side.append(f"<div class='sec'>What the drone is doing</div><span class='mode' style='--c:"
-                f"{MODE_COLOR.get(mode, '#d95b28')}'>{mode}</span> <span class='meta' style='font-size:.85rem'>"
+                f"{MODE_COLOR.get(mode, '#d95b28')}'>{mode}</span> <span class='story'>"
                 f"{escape(reason)}</span>")
     flogs = logs_by_frame.get(fr["frame_id"], [])
     side.append("<div class='sec'>What it saw</div>")
-    side.append("".join(f"<div style='font-size:.86rem;padding:.1rem 0'>• {escape(l['message'])}</div>" for l in flogs)
+    side.append("".join(f"<div class='line'>{escape(l['message'])}</div>" for l in flogs)
                 or "<div class='meta'>Nothing of interest.</div>")
     fal = [a for a in alerts if a["frame_id"] == fr["frame_id"]]
     if fal:
@@ -317,46 +320,57 @@ def page_live():
     components.html(player_html(cfg, snaps, start_index=max(start - 3, 0)), height=640)
 
 
+def incident_card(inc, ag=None, interactive=False):
+    """One incident: headline, timeline, why the risk, what the agent did, what waits for a human."""
+    ag = ag or agent
+    with st.container(border=True):
+        h1, h2 = st.columns([5, 1])
+        h1.markdown(f"{badge(inc.severity, SEV[inc.severity])} <span class='meta'>&nbsp;#{inc.incident_id} · "
+                    f"{hm(inc.start)}-{hm(inc.end)} · {inc.category} · {len(inc.alerts)} alert(s)</span>"
+                    f"<div class='inc-title'>{escape(inc.title)}</div>", unsafe_allow_html=True)
+        if inc.category == "security":
+            h2.markdown(f"<div class='risk' style='--c:{RISK[risk_level(inc.risk)]}'><div class='n'>{inc.risk}</div>"
+                        f"<div class='meta'>RISK · {risk_level(inc.risk).upper()}</div></div>", unsafe_allow_html=True)
+        a1, a2 = st.columns([1.1, 1], gap="large")
+        with a1:
+            steps = compress_timeline(inc.timeline)
+            st.markdown("<div class='sec'>What happened</div><div class='tl'>" + "".join(
+                f"<div class='s' style='--c:{SEV['critical'] if txt.startswith('ALERT') else '#555'}'>"
+                f"<b>{hm(t0) if hm(t0) == hm(t1) else hm(t0) + '–' + hm(t1)}</b> &nbsp;"
+                f"{escape(txt.replace('ALERT ', 'Alert: '))}{f' <span class=meta>×{n}</span>' if n > 1 else ''}</div>"
+                for t0, t1, txt, n in steps) + "</div>", unsafe_allow_html=True)
+            prof = ag.threat.profiles.get(inc.entity_id) if inc.entity_id else None
+            if prof and prof.evidence and inc.category == "security":
+                with st.expander(f"Why is the risk {inc.risk}?"):
+                    st.markdown("\n".join(f"- `+{e.points:g}` {e.reason} · {hm(e.ts)}" for e in prof.evidence))
+        with a2:
+            acts = actions_for(ag, inc)
+            done = [a for a in acts if a.status != "pending"]
+            todo = [a for a in acts if a.status == "pending"]
+            st.markdown("<div class='sec'>What the agent did</div>" + ("".join(action_html(a) for a in done)
+                        or "<div class='meta'>Nothing yet.</div>"), unsafe_allow_html=True)
+            if todo:
+                st.markdown("<div class='sec'>Needs your decision</div>", unsafe_allow_html=True)
+                for a in todo:
+                    if interactive:
+                        decision_buttons(a, "in")
+                    else:
+                        st.markdown(action_html(a), unsafe_allow_html=True)
+
+
 def page_incidents():
     status_strip()
     page_head("Incidents", f"{len(alerts)} alerts grouped into {len(incidents)} incidents: one story per intruder, "
                            "vehicle, hazard or drone problem, ranked by how serious it is.")
-    show = st.segmented_control("Show", ["All", "Security", "Drone safety"], default="All",
+    c1, c2 = st.columns([3, 1])
+    show = c1.segmented_control("Show", ["All", "Security", "Drone safety"], default="All",
                                 label_visibility="collapsed")
+    c2.download_button("Download incident report", build_report(agent, SOURCES[source], SOURCES[source]),
+                       file_name=f"incident_report_{source}.md", mime="text/markdown", width="stretch")
     for inc in incidents:
         if show == "Security" and inc.category != "security" or show == "Drone safety" and inc.category != "safety":
             continue
-        rc = RISK[risk_level(inc.risk)]
-        with st.container(border=True):
-            h1, h2 = st.columns([5, 1])
-            h1.markdown(f"{badge(inc.severity, SEV[inc.severity])} &nbsp;<span class='meta'>#{inc.incident_id} · "
-                        f"{hm(inc.start)}-{hm(inc.end)} · {inc.category} · {len(inc.alerts)} alert(s)</span>"
-                        f"<div style='font-size:1.15rem;font-weight:700;margin-top:.3rem'>{escape(inc.title)}</div>",
-                        unsafe_allow_html=True)
-            if inc.category == "security":
-                h2.markdown(f"<div style='text-align:right'><div style='font-size:2rem;font-weight:800;color:{rc}'>"
-                            f"{inc.risk}</div><div class='meta'>RISK · {risk_level(inc.risk).upper()}</div></div>",
-                            unsafe_allow_html=True)
-            a1, a2 = st.columns([1.1, 1])
-            with a1:
-                st.markdown("<div class='sec'>What happened</div><div class='tl'>" + "".join(
-                    f"<div class='s' style='--c:{'#e5484d' if txt.startswith('ALERT') else '#555'}'>"
-                    f"<b>{hm(t)}</b> &nbsp;{escape(txt.replace('ALERT ', '⚠ '))}</div>" for t, txt in inc.timeline)
-                    + "</div>", unsafe_allow_html=True)
-                prof = agent.threat.profiles.get(inc.entity_id) if inc.entity_id else None
-                if prof and prof.evidence and inc.category == "security":
-                    with st.expander(f"Why is the risk {inc.risk}?"):
-                        st.markdown("\n".join(f"- `+{e.points:g}` {e.reason} · {hm(e.ts)}" for e in prof.evidence))
-            with a2:
-                acts = incident_actions(inc)
-                st.markdown("<div class='sec'>What the agent did</div>" + "".join(action_html(a) for a in acts
-                                                                               if a.status != "pending"),
-                            unsafe_allow_html=True)
-                todo = [a for a in acts if a.status == "pending"]
-                if todo:
-                    st.markdown("<div class='sec'>Needs your decision</div>", unsafe_allow_html=True)
-                    for a in todo:
-                        decision_buttons(a, "in")
+        incident_card(inc, interactive=True)
 
 
 def page_search():
@@ -425,12 +439,11 @@ def page_entities():
                              f"{', '.join(cfg.zone_name(z) for z in zs)}" for s, t, zs in e["episode_log"])
         entered = f" · entered {e['entries']}×" if e["entries"] else ""
         with cols[n % 3]:
-            st.markdown(f"<div class='card'><div style='display:flex;justify-content:space-between'>"
-                        f"<span style='font-size:1.05rem;font-weight:700'>{KIND_ICON.get(e['kind'], '•')} "
-                        f"{escape(e['label'])}</span><span style='color:{c};font-weight:800'>{score}</span></div>"
-                        f"<div style='margin:.3rem 0'>{known}</div><div class='bar'><div style='width:{max(score, 2)}%;"
+            st.markdown(f"<div class='card'><div class='ent'><span class='big'>{escape(e['label'])}</span>"
+                        f"<span class='score' style='--c:{c}'>{score}</span></div>"
+                        f"<div class='gap'>{known}</div><div class='bar'><div style='width:{max(score, 2)}%;"
                         f"background:{c}'></div></div><div class='meta'>{e['episodes']} visit(s){entered}</div>"
-                        f"<div class='meta' style='margin-top:.3rem;font-size:.78rem'>{visits}</div></div>",
+                        f"<div class='story gap'>{visits}</div></div>",
                         unsafe_allow_html=True)
         n += 1
 
@@ -454,7 +467,7 @@ def page_activity():
             adf["time"] = pd.to_datetime(adf["ts"])
             layers.append(alt.Chart(adf).mark_rule(strokeDash=[4, 3], opacity=.6, color="#e5484d").encode(
                 x="time:T", tooltip=[alt.Tooltip("time:T", format="%H:%M"), "severity", "message"]))
-        st.markdown("**What was seen where** · dashed red line = alert")
+        st.markdown("<div class='sec'>What was seen where · dashed red line = alert</div>", unsafe_allow_html=True)
         st.altair_chart(alt.layer(*layers).properties(height=250), width="stretch")
     rows = []
     for p in agent.threat.profiles.values():
@@ -465,21 +478,21 @@ def page_activity():
             run += e.points
             rows.append({"time": e.ts, "who": p.label, "risk": min(100, run)})
     if rows:
-        st.markdown("**How worry built up over time** · each step is a piece of evidence")
+        st.markdown("<div class='sec'>How worry built up · each step is one piece of evidence</div>", unsafe_allow_html=True)
         st.altair_chart(alt.Chart(pd.DataFrame(rows)).mark_line(point=True, interpolate="step-after").encode(
             x=alt.X("time:T", title=None, axis=alt.Axis(format="%H:%M")),
             y=alt.Y("risk:Q", title=None, scale=alt.Scale(domain=[0, 100])),
-            color=alt.Color("who:N", legend=alt.Legend(orient="top", title=None)),
+            color=alt.Color("who:N", scale=alt.Scale(range=CHART_COLORS), legend=alt.Legend(orient="top", title=None)),
             tooltip=[alt.Tooltip("time:T", format="%H:%M"), "who", "risk"]).properties(height=210), width="stretch")
     fdf = pd.DataFrame(frames)
     fdf["time"] = pd.to_datetime(fdf["ts"])
     tel = fdf.melt(id_vars=["time"], value_vars=["battery_pct", "altitude_m", "wind_mps"], var_name="metric",
                    value_name="value").dropna()
     if not tel.empty:
-        st.markdown("**Drone health** · battery %, altitude m, wind m/s (only what this drone reports)")
+        st.markdown("<div class='sec'>Drone health · battery %, altitude m, wind m/s (only what this drone reports)</div>", unsafe_allow_html=True)
         st.altair_chart(alt.Chart(tel).mark_line().encode(
             x=alt.X("time:T", title=None, axis=alt.Axis(format="%H:%M")), y=alt.Y("value:Q", title=None),
-            color=alt.Color("metric:N", legend=alt.Legend(orient="top", title=None)),
+            color=alt.Color("metric:N", scale=alt.Scale(range=CHART_COLORS), legend=alt.Legend(orient="top", title=None)),
             tooltip=[alt.Tooltip("time:T", format="%H:%M"), "metric", "value"]).properties(height=180), width="stretch")
     with st.expander("Full event log"):
         logs = pd.DataFrame(index.logs(limit=100000))
@@ -535,9 +548,9 @@ digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,fi
     st.markdown("<div class='sec'>Supported inputs</div>", unsafe_allow_html=True)
     cols = st.columns(4)
     for col, prof in zip(cols, SOURCE_PROFILES.values()):
-        col.markdown(f"<div class='card'><div class='big' style='font-size:.95rem'>{escape(prof['name'])}</div>"
-                     f"<div class='meta' style='font-size:.8rem'>{escape(prof['inputs'])}</div>"
-                     f"<div class='meta' style='margin-top:.4rem'>{escape(prof['how'])}</div></div>",
+        col.markdown(f"<div class='card'><div class='big'>{escape(prof['name'])}</div>"
+                     f"<div class='story'>{escape(prof['inputs'])}</div>"
+                     f"<div class='meta gap'>{escape(prof['how'])}</div></div>",
                      unsafe_allow_html=True)
     with st.expander("Bring your own drone footage (command line)"):
         st.code("""# older DJI drone: the MP4 and the .SRT it recorded next to it
@@ -583,13 +596,10 @@ def page_drill():
                       telemetry=Telemetry(ts=ts, zone=izone, lat=z["lat"], lon=z["lon"], altitude_m=alt_m,
                                           battery_pct=batt, wind_mps=wind))
         res = agent.ingest(frame)
-        for a in res.alerts:
-            if a.severity in ("critical", "high"):
-                st.toast(f"**{a.title}** · {a.message}", icon="🚨")
         st.success(f"Processed: {len(res.detections)} thing(s) seen, {len(res.alerts)} alert(s), "
                    f"{len(res.actions)} action(s).")
         out = "<div class='sec'>What it saw</div>" + "".join(
-            f"<div style='font-size:.9rem'>• {escape(l.message)}</div>" for l in res.logs)
+            f"<div class='line'>{escape(l.message)}</div>" for l in res.logs)
         if res.alerts:
             out += "<div class='sec'>Alerts</div>" + "".join(alert_html(
                 {"ts": a.ts.isoformat(), "severity": a.severity, "title": a.title, "message": a.message,
@@ -601,6 +611,7 @@ def page_drill():
 
 
 def page_process():
+    status_strip()
     page_head("How it was built", "The prompts I gave the AI coding assistant, what it produced, and the decisions "
                                   "I made along the way.")
     st.graphviz_chart("""
@@ -618,11 +629,12 @@ digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,fi
 
 
 def page_footage():
+    status_strip()
     page_head("Real footage", "Two real night drone clips, the keyframes the agent picked from them, and what the "
                               "vision model said about each one. Below, try your own clip.")
     real_clips_section()
     st.markdown("<div class='sec'>Try your own clip</div>", unsafe_allow_html=True)
-    upload_section(cfg, client, vision_model(), alert_html)
+    upload_section(cfg, client, vision_model(), alert_html, lambda inc, ag: incident_card(inc, ag))
 
 
 pg = st.navigation({
