@@ -19,7 +19,7 @@ import streamlit as st
 
 from drone_agent.adapters import frames_from_observations
 from drone_agent.config import ROOT, PropertyConfig
-from drone_agent.cv_perception import OfflineVision
+from drone_agent.cv_perception import OfflineVision, clip_is_dark
 from drone_agent.perception import LLMPerception
 from drone_agent.pipeline import SecurityAgent
 from drone_agent.llm import get_client
@@ -31,6 +31,8 @@ from video.process_video import sample_keyframes
 CLIPS_INDEX = ROOT / "data" / "clips" / "index.json"
 MAX_SECONDS = 90          # longer clips are refused: cost and wait time grow with length
 MAX_AI_FRAMES = 12        # hard cap on vision calls per upload (free tiers allow ~20 a day)
+AUTO = "auto"             # zone picked from the scene by the vision AI
+DAY_START, NIGHT_START = dtime(14, 0), dtime(23, 50)
 
 
 def _keyframe_grid(frames: list[dict], cols: int = 4) -> None:
@@ -121,20 +123,22 @@ def _analyse(path: Path, zone: str, start: datetime, cfg: PropertyConfig, client
         kept = kept[:MAX_AI_FRAMES]
 
     offline = OfflineVision(cfg)
+    offline_zone = zone if zone in cfg.zones else next(iter(cfg.zones))   # offline cannot read the scene
     vision = LLMPerception(cfg, client, model) if client else offline
     used = model if client else offline.name
     observations = []
     for t, img, _change in kept:
         try:
-            desc, dets = (offline.describe_moment(path, t, zone) if vision is offline
+            desc, dets = (offline.describe_moment(path, t, offline_zone) if vision is offline
                           else vision.describe_image(img, zone))
         except Exception as exc:  # quota / network: finish the clip offline and say so
             notes.append(f"The vision AI stopped ({type(exc).__name__}); the rest was scanned offline.")
             vision, used = offline, f"{model} + {offline.name}"
-            desc, dets = offline.describe_moment(path, t, zone)
+            desc, dets = offline.describe_moment(path, t, offline_zone)
         observations.append({"t": t, "description": desc, "image_path": str(img), "detections": dets})
 
-    frames = frames_from_observations(observations, cfg, track=None, start=start, source="upload", default_zone=zone)
+    frames = frames_from_observations(observations, cfg, track=None, start=start, source="upload",
+                                      default_zone=offline_zone)
     agent = SecurityAgent(cfg)
     agent.run(frames)
     # summary + report built once here: re-running them on every page refresh would spend AI quota
@@ -166,6 +170,8 @@ def _render_result(res: dict, client, model: str, alert_html: Callable[[dict], s
                     f"<div class='kv'><span>Frames checked</span><b>{res['sampled']}</b></div>"
                     f"<div class='kv'><span>Keyframes kept</span><b>{res['kept']} ({saved:.0f}% fewer)</b></div>"
                     f"<div class='kv'><span>Described by</span><b>{escape(res['used'])}</b></div>"
+                    f"<div class='kv'><span>Camera zone</span><b>{escape(res.get('zone_note', '-'))}</b></div>"
+                    f"<div class='kv'><span>Clock</span><b>{escape(res.get('time_note', '-'))}</b></div>"
                     f"<div class='kv'><span>Decided by</span><b>fixed rules (property.json)</b></div>"
                     f"<div class='kv'><span>Summary by</span><b>{escape(res.get('summary_by', '-'))}</b></div>",
                     unsafe_allow_html=True)
@@ -194,22 +200,33 @@ def upload_section(cfg: PropertyConfig, client, model: str, alert_html: Callable
     c1, c2, c3 = st.columns([1, 1, 1])
     zones = list(cfg.zones)
     restricted = [z for z in zones if cfg.zone_flag(z, "restricted_at_night")]
-    zone = c1.selectbox("Where is the camera pointed?", zones, key="up_zone",
-                        index=zones.index(restricted[-1]) if restricted else 0,
-                        format_func=lambda z: cfg.zone_name(z) + (" · alerts on anyone at night" if z in restricted else ""),
+    auto_label = "Auto (AI reads scene)" if client else f"Auto → {cfg.zone_name(zones[0])}"
+    zone = c1.selectbox("Where is the camera pointed?", [AUTO] + zones, key="up_zone",
+                        format_func=lambda z: auto_label if z == AUTO else
+                        cfg.zone_name(z) + (" · alerts on anyone at night" if z in restricted else ""),
                         help="Zones marked 'alerts on anyone at night' raise a night intrusion for any unidentified "
-                             "person after 22:00. Elsewhere (e.g. the main gate) a person must linger before it alerts.")
-    when = c2.time_input("Clock time of the first frame", value=dtime(23, 50), key="up_time")
+                             "person after 22:00. Anywhere else a stranger at night is still flagged (medium), and "
+                             "suspicious behaviour (break-in, weapon, fighting...) is flagged at any hour.")
+    when = c2.time_input("Clock time of the first frame (empty = guess from light)", value=None, key="up_time")
     c3.markdown("<div style='height:1.75rem'></div>", unsafe_allow_html=True)
     go = c3.button("Analyse clip", type="primary", width="stretch", disabled=up is None)
     if up and go:
         work = Path(tempfile.mkdtemp(prefix="upload_"))
         path = work / f"clip{Path(up.name).suffix.lower()}"
         path.write_bytes(up.getvalue())
+        if when is None:
+            dark = clip_is_dark(path)
+            when = NIGHT_START if dark else DAY_START
+            time_note = f"{when:%H:%M} (guessed: {'dark' if dark else 'daylight'} footage)"
+        else:
+            time_note = f"{when:%H:%M} (as entered)"
+        zone_note = (("read from the scene by the AI" if client else f"{cfg.zone_name(zones[0])} (no AI to read it)")
+                     if zone == AUTO else cfg.zone_name(zone))
         start = datetime.combine(datetime(2026, 12, 14).date(), when)
         with st.spinner("Sampling frames, describing keyframes, running the rules..."):
             st.session_state["upload_result"] = {**_analyse(path, zone, start, cfg, client, model, text_model),
-                                                 "video": str(path), "name": up.name}
+                                                 "video": str(path), "name": up.name,
+                                                 "zone_note": zone_note, "time_note": time_note}
     res = st.session_state.get("upload_result")
     if res:
         _render_result(res, client, model, alert_html, incident_card)

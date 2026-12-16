@@ -510,3 +510,112 @@ def test_upload_at_main_gate_flags_the_stranger(tmp_path):
     clip.write_bytes(INTRUDER_CLIP.read_bytes())
     res = _analyse(clip, "main_gate", BASE.replace(hour=23, minute=50), CFG, None, "unused")
     assert {a["rule_id"] for a in res["agent"].index.alerts()} == {"R8_STRANGER_NIGHT"}
+
+
+def test_one_person_described_three_ways_in_a_clip_is_one_incident():
+    """A vision model called one walker 'black jacket', 'black hoodie', 'black hooded jacket' within seconds."""
+    from drone_agent.adapters import frames_from_observations
+    from drone_agent.perception import make_detection
+    looks = [("main_gate", "black jacket and dark pants", "walking"), ("main_gate", "black hoodie", "standing"),
+             ("perimeter_north", "black hooded jacket", "climbing")]
+    obs = [{"t": 2.0 * n, "description": c, "image_path": None,
+            "detections": [make_detection("person", None, z, clothing=c, action=a)]} for n, (z, c, a) in enumerate(looks)]
+    frames = frames_from_observations(obs, CFG, track=None, start=BASE.replace(hour=23, minute=50), source="upload",
+                                      default_zone="main_gate")
+    agent = SecurityAgent(CFG)
+    agent.run(frames)
+    assert len([e for e in agent.tracker.entities.values() if e.kind == "person"]) == 1
+    assert len(agent.incidents()) == 1
+
+
+def test_two_strangers_in_different_colours_stay_two():
+    from drone_agent.adapters import frames_from_observations
+    from drone_agent.perception import make_detection
+    obs = [{"t": 0.0, "description": "a", "image_path": None,
+            "detections": [make_detection("person", None, "main_gate", clothing="red saree")]},
+           {"t": 3.0, "description": "b", "image_path": None,
+            "detections": [make_detection("person", None, "main_gate", clothing="black hoodie")]}]
+    frames = frames_from_observations(obs, CFG, track=None, start=BASE.replace(hour=23, minute=50), source="upload",
+                                      default_zone="main_gate")
+    agent = SecurityAgent(CFG)
+    agent.run(frames)
+    assert len([e for e in agent.tracker.entities.values() if e.kind == "person"]) == 2
+
+
+def test_similar_incidents_in_one_clip_are_grouped():
+    from drone_agent.simulator import load_feed
+    root = Path(__file__).resolve().parents[1] / "data"
+    fire = SecurityAgent(CFG)
+    fire.run(load_feed(root / "clip_fire.json"))
+    assert [i.title for i in fire.incidents()] == ["Fire / smoke: Fire at backyard and Smoke at backyard"]
+    lot = SecurityAgent(CFG)
+    lot.run(load_feed(root / "clip_parking.json"))
+    titles = [i.title for i in lot.incidents()]
+    assert "Suspicious vehicle: 5 unknown vehicles" in titles and len(titles) == 2
+    grouped = next(i for i in lot.incidents() if i.title.startswith("Suspicious vehicle"))
+    from drone_agent.report import incident_actions
+    assert len(incident_actions(lot, grouped)) == 2 * 5, "each car keeps its own orbit + notify"
+
+
+# ---------- generality: situations none of the sample clips contain ----------
+
+def _fake_vision(payload):
+    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+        create=lambda **kw: SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))]))))
+
+
+def _run_described(objects, hour, zone="auto", n=3):
+    from drone_agent.adapters import frames_from_observations
+    from drone_agent.perception import LLMPerception
+    vision = LLMPerception(CFG, _fake_vision({"description": "scene", "objects": objects}), "fake")
+    img = sorted((REAL_FRAMES / "parking").glob("*.jpg"))[0]
+    obs = []
+    for k in range(n):
+        desc, dets = vision.describe_image(img, zone)
+        obs.append({"t": 2.0 * k, "description": desc, "image_path": None, "detections": dets})
+    frames = frames_from_observations(obs, CFG, track=None, start=BASE.replace(hour=hour, minute=0), source="upload",
+                                      default_zone="main_gate")
+    agent = SecurityAgent(CFG)
+    agent.run(frames)
+    return agent
+
+
+@pytest.mark.skipif(not REAL_FRAMES.exists(), reason="real keyframes not present")
+def test_daytime_break_in_is_critical_even_outside_night_hours():
+    agent = _run_described([{"kind": "person", "clothing": "red t-shirt", "action": "Breaking in",
+                             "zone_hint": "front door"}], hour=14)
+    alerts = [a for a in agent.alerts if a.rule_id == "R9_SUSPICIOUS_ACTIVITY"]
+    assert len(alerts) == 1 and alerts[0].severity == "critical", "raised once, not on every frame"
+    assert alerts[0].zone == "main_gate", "'front door' read from the scene maps to a property zone"
+    assert len(agent.incidents()) == 1
+
+
+@pytest.mark.skipif(not REAL_FRAMES.exists(), reason="real keyframes not present")
+def test_person_carrying_a_knife_is_flagged():
+    agent = _run_described([{"kind": "person", "clothing": "grey hoodie", "action": "walking", "carrying": "Knife",
+                             "zone_hint": "garden"}], hour=16, n=1)
+    assert [(a.rule_id, a.severity, a.zone) for a in agent.alerts] == [("R9_SUSPICIOUS_ACTIVITY", "critical", "backyard")]
+
+
+@pytest.mark.skipif(not REAL_FRAMES.exists(), reason="real keyframes not present")
+def test_any_hazard_the_model_names_is_a_hazard_alert():
+    agent = _run_described([{"kind": "hazard", "category": "flood", "zone_hint": "parking lot"}], hour=10, n=1)
+    assert [a.rule_id for a in agent.alerts] == ["R1_HAZARD"] and agent.alerts[0].zone == "driveway"
+
+
+@pytest.mark.skipif(not REAL_FRAMES.exists(), reason="real keyframes not present")
+def test_ordinary_daytime_walker_raises_nothing():
+    agent = _run_described([{"kind": "person", "clothing": "blue shirt", "action": "walking", "zone_hint": "street"}],
+                           hour=11)
+    assert agent.alerts == [], "no rule fires for normal behaviour in daylight"
+
+
+def test_behaviour_words_come_from_config_not_code():
+    assert CFG.behaviour_severity["breaking_in"] == "critical" and CFG.behaviour_severity["vandalising"] == "high"
+    assert "knife" in CFG.dangerous_objects
+
+
+@pytest.mark.skipif(not INTRUDER_CLIP.exists(), reason="test clip not present")
+def test_night_is_guessed_from_dark_footage():
+    from drone_agent.cv_perception import clip_is_dark
+    assert clip_is_dark(INTRUDER_CLIP)

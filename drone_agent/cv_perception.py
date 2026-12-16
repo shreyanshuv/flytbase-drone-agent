@@ -100,6 +100,20 @@ def moving_figure(prev: np.ndarray, cur: np.ndarray) -> float:
     return best
 
 
+def clip_is_dark(video_path: str | Path, samples: int = 5) -> bool:
+    """Mean brightness of a few frames across the clip; used to guess day or night when no clock is given."""
+    cap = cv2.VideoCapture(str(video_path))
+    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    levels = []
+    for k in range(samples):
+        cap.set(cv2.CAP_PROP_POS_FRAMES, max(0, n * k // samples))
+        ok, frame = cap.read()
+        if ok:
+            levels.append(float(cv2.cvtColor(_resize(frame), cv2.COLOR_BGR2GRAY).mean()))
+    cap.release()
+    return bool(levels) and sum(levels) / len(levels) <= DARK_MAX_MEAN
+
+
 class OfflineVision:
     """Same describe_image interface as LLMPerception, plus describe_moment for clips (adds motion)."""
 

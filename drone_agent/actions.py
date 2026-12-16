@@ -59,6 +59,11 @@ PLAYBOOK: dict[str, list[tuple[str, str, str, str | None]]] = {
         (AUTO, "Orbit for plate", "Low orbit around the vehicle to capture the number plate", "ORBIT"),
         (NOTIFY, "Notify owner", "Unknown vehicle at {zone}", None),
     ],
+    "R9_SUSPICIOUS_ACTIVITY": [
+        (AUTO, "Track person", "Keep the person in frame at {zone}, recording on", "TRACK"),
+        (NOTIFY, "Notify owner + guard", "Critical push with live-stream link", None),
+        (APPROVAL, "Call police (112)", "Share incident timeline and live stream with dispatch", None),
+    ],
     "R8_STRANGER_NIGHT": [
         (AUTO, "Track person", "Keep the person in frame at {zone}, recording on", "TRACK"),
         (NOTIFY, "Notify guard", "Unidentified person at {zone} at night", None),

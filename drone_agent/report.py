@@ -55,7 +55,12 @@ def incident_section(agent: SecurityAgent, n: int, inc: Incident) -> list[str]:
     acts = incident_actions(agent, inc)
     if acts:
         lines += ["", "**What the agent did**"]
-        lines += [f"- {a.name} ({a.autonomy}, {STATUS_WORD.get(a.status, a.status)}): {a.detail}" for a in acts]
+        same: dict[tuple, int] = {}
+        for a in acts:
+            key = (a.name, a.autonomy, STATUS_WORD.get(a.status, a.status), a.detail)
+            same[key] = same.get(key, 0) + 1
+        lines += [f"- {name} ({auto}, {status}): {detail}" + (f" (x{n})" if n > 1 else "")
+                  for (name, auto, status, detail), n in same.items()]
     if inc.alerts:
         lines += ["", "**Recommended next step**", f"- {inc.alerts[0].recommendation}"]
     return lines + [""]

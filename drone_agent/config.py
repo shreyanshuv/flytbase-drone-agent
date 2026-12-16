@@ -25,6 +25,9 @@ class PropertyConfig:
         self.geofence: dict = raw["geofence"]
         self.th: dict = raw["thresholds"]
         self.known_entities: list[dict] = raw.get("known_entities", [])
+        beh = raw.get("behaviours", {})
+        self.behaviour_severity: dict[str, str] = {a: sev for sev in ("high", "critical") for a in beh.get(sev, [])}
+        self.dangerous_objects: set[str] = set(raw.get("dangerous_objects", []))
         # alias -> zone_id, longest alias first so "main gate" beats "gate"
         pairs = [(alias.lower(), zone_id) for zone_id, z in self.zones.items() for alias in z.get("aliases", [])]
         self._aliases = sorted(pairs, key=lambda p: len(p[0]), reverse=True)

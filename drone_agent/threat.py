@@ -72,7 +72,7 @@ class ThreatScorer:
 
     W = {"unknown": 5, "night": 10, "dwell_per_min": 1.5, "dwell_cap": 25, "dwell_grace_min": 2,
          "inspect": 15, "climb": 40, "restricted_night": 25, "repeat": 8, "tinted": 10, "engine": 5,
-         "hazard": 90}
+         "hazard": 90, "behaviour_critical": 60, "behaviour_high": 30}
 
     def __init__(self, cfg: PropertyConfig):
         self.cfg = cfg
@@ -118,6 +118,13 @@ class ThreatScorer:
                 p.add(frame, W["inspect"], f"inspecting {det.attributes['interest']}", once_key=("inspect", ep))
             if det.action == "climbing":
                 p.add(frame, W["climb"], f"climbing at {z}", once_key=("climb", ep))
+            sev = self.cfg.behaviour_severity.get(det.action or "")
+            carrying = (det.attributes or {}).get("carrying") or ""
+            if not sev and any(w in self.cfg.dangerous_objects for w in carrying.replace("_", " ").split()):
+                sev = "critical"
+            if sev:
+                what = (det.action or f"carrying {carrying}").replace("_", " ")
+                p.add(frame, W[f"behaviour_{sev}"], f"{what} at {z}", once_key=("behaviour", ep, what))
             if night and self.cfg.zone_flag(det.zone, "restricted_at_night"):
                 p.add(frame, W["restricted_night"], f"inside restricted {z} at night", once_key=("restricted", ep, det.zone))
         else:
@@ -129,12 +136,20 @@ class ThreatScorer:
 
 
 # ---------------- incidents ----------------
-INCIDENT_PRIORITY = ["R2_CLIMBING", "R3_NIGHT_RESTRICTED", "R1_HAZARD", "R4_LOITERING", "R5_UNKNOWN_VEHICLE_NIGHT",
+INCIDENT_PRIORITY = ["R9_SUSPICIOUS_ACTIVITY", "R2_CLIMBING", "R3_NIGHT_RESTRICTED", "R1_HAZARD", "R4_LOITERING", "R5_UNKNOWN_VEHICLE_NIGHT",
                      "R7_GATE_OPEN_NIGHT", "R8_STRANGER_NIGHT", "R6_REPEAT_VISITOR"]
 INCIDENT_TITLES = {"R2_CLIMBING": "Intrusion", "R3_NIGHT_RESTRICTED": "Intrusion", "R1_HAZARD": "Fire / smoke",
                    "R4_LOITERING": "Loitering", "R5_UNKNOWN_VEHICLE_NIGHT": "Suspicious vehicle",
                    "R7_GATE_OPEN_NIGHT": "Gate left open", "R8_STRANGER_NIGHT": "Stranger at night",
+                   "R9_SUSPICIOUS_ACTIVITY": "Suspicious activity",
                    "R6_REPEAT_VISITOR": "Possible reconnaissance"}
+
+
+# Same-kind alerts on different entities close in time are one story for the operator:
+# five unknown cars in one lot, fire and smoke in one yard, two strangers at once.
+GROUPABLE = {"R5_UNKNOWN_VEHICLE_NIGHT": "unknown vehicles", "R8_STRANGER_NIGHT": "unidentified people",
+             "R1_HAZARD": None}
+GROUP_WINDOW = timedelta(minutes=10)
 
 
 @dataclass
@@ -184,6 +199,7 @@ def build_incidents(alerts: list[Alert], logs_by_entity: dict[int, list[tuple[da
                                   "security" if top.category == "security" else "safety", sev,
                                   min(a.ts for a in group), max(a.ts for a in group), group,
                                   prof.score if prof else 0, steps, eid))
+    incidents = _group_similar(incidents)
     for group in health:
         sev = max(group, key=lambda a: SEVERITY_ORDER[a.severity]).severity
         incidents.append(Incident(0, "Drone health: " + ", ".join(dict.fromkeys(a.title.lower() for a in group)),
@@ -194,3 +210,46 @@ def build_incidents(alerts: list[Alert], logs_by_entity: dict[int, list[tuple[da
     for n, inc in enumerate(incidents, start=1):
         inc.incident_id = n
     return incidents
+
+
+def _group_similar(incidents: list[Incident]) -> list[Incident]:
+    """Fold incidents made only of one groupable rule, on different entities within GROUP_WINDOW, into one."""
+    def rule_of(inc: Incident) -> str | None:
+        rules = {a.rule_id for a in inc.alerts}
+        return rules.pop() if len(rules) == 1 and next(iter(rules)) in GROUPABLE else None
+
+    out: list[Incident] = []
+    buckets: dict[str, list[Incident]] = {}
+    for inc in sorted(incidents, key=lambda i: i.start):
+        rule = rule_of(inc)
+        if rule is None:
+            out.append(inc)
+            continue
+        bucket = buckets.get(rule)
+        if bucket and inc.start - max(b.end for b in bucket) <= GROUP_WINDOW:
+            bucket.append(inc)
+        else:
+            if bucket:
+                out.append(_merge(bucket, rule))
+            buckets[rule] = [inc]
+    out += [_merge(b, r) for r, b in buckets.items()]
+    return out
+
+
+def _merge(group: list[Incident], rule: str) -> Incident:
+    if len(group) == 1:
+        return group[0]
+    lead = max(group, key=lambda i: (SEVERITY_ORDER[i.severity], i.risk))
+    names = list(dict.fromkeys(i.subject for i in group))
+    noun = GROUPABLE[rule]
+    title_tail = f"{len(names)} {noun}" if noun else " and ".join(names)
+    alerts = sorted((a for i in group for a in i.alerts), key=lambda a: a.ts)
+    steps = sorted((step for i in group for step in i.timeline), key=lambda s: s[0])
+    first_seen: dict[str, datetime] = {}
+    for t, text in steps:
+        first_seen.setdefault(text, t)
+    # identical steps from different cars sit together, so the timeline reads "parked at driveway x9" once
+    timeline = sorted(steps, key=lambda s: (first_seen[s[1]], s[1], s[0]))
+    return Incident(0, f"{INCIDENT_TITLES.get(rule, lead.title.split(':')[0])}: {title_tail}", ", ".join(names),
+                    lead.category, lead.severity, min(i.start for i in group), max(i.end for i in group),
+                    alerts, lead.risk, timeline, lead.entity_id)

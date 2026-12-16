@@ -101,10 +101,11 @@ def alert_html(a: dict, with_rec=True) -> str:
             f"{escape(a['title'])}</span><div class='m'>{escape(a['message'])}</div>{rec}</div>")
 
 
-def action_html(act) -> str:
+def action_html(act, count: int = 1) -> str:
     label, color = AUTONOMY[act.autonomy]
     esc = f" <span class='e'>· {escape(act.escalation)}</span>" if act.escalation and act.status == "pending" else ""
     state = "" if act.status == "executed" else f" <span class='meta'>[{act.status}]</span>"
+    state += f" <span class='meta'>×{count}</span>" if count > 1 else ""
     return (f"<div class='act'>{badge(label, color)}<span class='n'>{STATUS_ICON.get(act.status, '')} "
             f"{escape(act.name)}</span>{state}<span class='d'>{escape(act.detail)}{esc}</span></div>")
 
@@ -358,7 +359,10 @@ def incident_card(inc, ag=None, interactive=False):
             acts = actions_for(ag, inc)
             done = [a for a in acts if a.status != "pending"]
             todo = [a for a in acts if a.status == "pending"]
-            st.markdown("<div class='sec'>What the agent did</div>" + ("".join(action_html(a) for a in done)
+            same: dict[tuple, list] = {}   # a grouped incident repeats the same action per car / person
+            for a in done:
+                same.setdefault((a.name, a.autonomy, a.status, a.detail), []).append(a)
+            st.markdown("<div class='sec'>What the agent did</div>" + ("".join(action_html(v[0], len(v)) for v in same.values())
                         or "<div class='meta'>Nothing yet.</div>"), unsafe_allow_html=True)
             if todo:
                 st.markdown("<div class='sec'>Needs your decision</div>", unsafe_allow_html=True)

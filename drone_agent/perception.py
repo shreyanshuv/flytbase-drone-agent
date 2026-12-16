@@ -123,6 +123,9 @@ def make_detection(kind: str, category: str | None, zone: str, *, color=None, ma
     else:
         category = (category or "object").lower().replace(" ", "_")
         label = "Open gate" if category == "gate_open" else category.replace("_", " ").capitalize()
+    action = re.sub(r"[\s-]+", "_", action.strip().lower()) if isinstance(action, str) and action.strip() else None
+    if action in ("null", "none"):
+        action = None
     return Detection(kind=kind, category=category, label=label, zone=zone, color=color, make=make, model=model,
                      clothing=clothing, role=role, action=action, attributes=attributes,
                      confidence=float(confidence), text=text)
@@ -204,14 +207,17 @@ LLM_SYSTEM_PROMPT = """You are the perception module of a drone security agent w
 Return ONLY JSON with this shape:
 {"description": "<one factual sentence describing the scene>",
  "objects": [{"kind": "vehicle|person|animal|hazard|object",
-              "category": "truck|car|suv|van|motorcycle|bus|person|dog|smoke|fire|gate_open|package|...",
+              "category": "truck|car|suv|van|motorcycle|bus|person|dog|cat|fire|smoke|flood|crash|fallen_tree|explosion|gate_open|package|weapon|knife|...",
               "color": "<main color or null>", "make": "<brand or null>", "model": "<model or null>",
               "clothing": "<for people, e.g. 'black hoodie', else null>",
               "role": "<'security guard' | 'courier' | null>",
-              "action": "entering|exiting|parked|stationary|moving|climbing|null",
+              "action": "entering|exiting|parked|stationary|walking|running|climbing|loitering|breaking_in|forcing_entry|tampering|vandalising|stealing|fighting|carrying_weapon|hiding|peering_into_windows|fleeing|falling|lying_on_ground|setting_fire|null (closest word; snake_case)",
+              "carrying": "<object a person carries, e.g. 'bag', 'ladder', 'knife', or null>",
               "zone_hint": "<where in the frame/property, e.g. 'gate', 'garage', or null>",
               "confidence": 0.0-1.0}]}
 Rules: list only what is visible. Do not guess makes/models unless clearly identifiable.
+Hazards are any danger to people or property (fire, smoke, flood, crash, fallen tree, ...): kind "hazard".
+Describe what people are doing with the closest action word; do not judge whether it is a threat.
 Use null rather than inventing. An empty scene returns "objects": []."""
 
 
@@ -240,18 +246,23 @@ class LLMPerception:
     def _to_detections(self, payload: dict, default_zone: str) -> list[Detection]:
         out = []
         for obj in payload.get("objects", []) or []:
-            zone = self.cfg.match_zone(obj.get("zone_hint") or "") or default_zone
+            fallback = default_zone if default_zone in self.cfg.zones else next(iter(self.cfg.zones))
+            zone = self.cfg.match_zone(obj.get("zone_hint") or "") or fallback
             out.append(make_detection(
                 obj.get("kind", "object"), obj.get("category"), zone, color=obj.get("color"),
                 make=obj.get("make"), model=obj.get("model"), clothing=obj.get("clothing"),
                 role=obj.get("role"), action=obj.get("action"), confidence=obj.get("confidence", 0.7),
+                attributes={"carrying": obj["carrying"].lower()} if isinstance(obj.get("carrying"), str) else None,
                 text="", noun=None))
         return out
 
     def describe_image(self, image_path: str | Path, default_zone: str) -> tuple[str, list[Detection]]:
         b64 = base64.b64encode(Path(image_path).read_bytes()).decode()
+        where = (f"Camera is pointed at: {self.cfg.zone_name(default_zone)}." if default_zone in self.cfg.zones else
+                 "Camera location is unknown: set zone_hint for each object from what you see "
+                 f"(one of: {', '.join(self.cfg.zone_name(z) for z in self.cfg.zones)}).")
         payload = self._call([
-            {"type": "text", "text": f"Drone camera frame. Camera is pointed at: {self.cfg.zone_name(default_zone)}."},
+            {"type": "text", "text": f"Drone camera frame. {where}"},
             {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
         ])
         return payload.get("description", ""), self._to_detections(payload, default_zone)

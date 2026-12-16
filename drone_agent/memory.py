@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 
 from .config import PropertyConfig
 from .models import Detection, hhmm
+from .perception import COLORS as COLOR_WORDS
 
 MATCH_FIELDS = {
     "vehicle": ["category", "color", "make", "model"],
@@ -64,6 +65,17 @@ class Observation:
     episode_index: int
 
 
+CONTINUITY_S = 60        # a person seen again within a minute is followed, even if described differently
+DARK_TONES = {"black", "dark", "navy", "charcoal", "grey", "gray"}
+
+
+def _palette(clothing: str | None) -> set[str]:
+    """Colour words of a clothing description; dark tones count as one, because night footage blurs them."""
+    words = set((clothing or "").lower().replace(",", " ").split())
+    tones = {"dark" if w in DARK_TONES else w for w in words if w in DARK_TONES or w in COLOR_WORDS}
+    return tones
+
+
 class EntityTracker:
     def __init__(self, cfg: PropertyConfig):
         self.cfg = cfg
@@ -105,7 +117,21 @@ class EntityTracker:
             key = (score, entity.last_seen)
             if best_key is None or key > best_key:
                 best, best_key = entity, key
-        return best
+        return best or self._continuity_match(det, ts)
+
+    def _continuity_match(self, det: Detection, ts: datetime) -> Entity | None:
+        """Same stranger, new words: a vision model may call one person "black jacket" then "black hoodie"
+        a few seconds later. Within CONTINUITY_S, if exactly one unknown person in matching colours was just
+        seen, follow that person instead of inventing a second one. Vehicles stay strict (parked rows are
+        genuinely different cars), and guards or other roles never merge."""
+        if det.kind != "person" or det.role:
+            return None
+        want = _palette(det.clothing)
+        recent = [e for e in self.entities.values()
+                  if e.kind == "person" and not e.role and not e.known
+                  and 0 <= (ts - e.last_seen).total_seconds() <= CONTINUITY_S
+                  and (not want or not _palette(e.clothing) or want & _palette(e.clothing))]
+        return recent[0] if len(recent) == 1 else None
 
     def _check_known(self, entity: Entity) -> None:
         for spec in self.cfg.known_entities:

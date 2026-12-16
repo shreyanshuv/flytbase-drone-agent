@@ -23,6 +23,7 @@ RECOMMENDATIONS = {
     "climbing": "Treat as an active intrusion: notify owner and on-site security, keep the drone tracking the individual with recording on, and contact police (112) if entry is confirmed.",
     "night_restricted": "Dispatch security to the zone, keep the drone on the individual, and switch on perimeter lights / talk-down speaker if available.",
     "stranger_night": "Keep the drone on the person and record; it becomes loitering if they stay, or an intrusion if they enter a restricted zone. Notify the guard to check.",
+    "behaviour": "Keep the drone on the person with recording on, notify the owner and on-site security now, and be ready to call police (112); do not approach.",
     "loitering": "Keep the drone on station with continuous recording, send a guard to check, and use the speaker for a polite challenge before escalating.",
     "vehicle_night": "Capture the number plate on the next pass, keep recording until the vehicle leaves, and notify the owner if it returns.",
     "repeat": "Flag the vehicle for plate capture on every pass and share the sighting log with the owner; repeated slow passes can indicate reconnaissance.",
@@ -90,6 +91,17 @@ class RulesEngine:
                                  f"{det.label} detected at {z}, {t}.", "hazard"))
 
         if det.kind == "person" and not e.known:
+            carrying = (det.attributes or {}).get("carrying") or ""
+            sev = self.cfg.behaviour_severity.get(det.action or "")
+            if not sev and any(w in self.cfg.dangerous_objects for w in carrying.replace("_", " ").split()):
+                sev, what = "critical", f"carrying a {carrying}"
+            else:
+                what = (det.action or "").replace("_", " ")
+            if sev:
+                drafts.append(_Draft(("behaviour", e.entity_id, ep, det.action or carrying), "R9_SUSPICIOUS_ACTIVITY",
+                                     "Suspicious activity", sev, "security",
+                                     f"{det.label} {what} at {z}, {t}.{self._history_note(e.entity_id, ep)}",
+                                     "behaviour"))
             if det.action == "climbing":
                 drafts.append(_Draft(("climb", e.entity_id, ep), "R2_CLIMBING", "Perimeter breach", "critical",
                                      "security", f"{det.label} climbing at {z}, {t}.{self._history_note(e.entity_id, ep)}",
@@ -132,6 +144,10 @@ class RulesEngine:
                                      "security",
                                      f"{det.label} seen {n} separate times today ({times}) - possible reconnaissance.",
                                      "repeat"))
+
+        if det.kind == "object" and det.category in self.cfg.dangerous_objects and obs.new_episode:
+            drafts.append(_Draft(("weapon", e.entity_id, ep), "R9_SUSPICIOUS_ACTIVITY", "Suspicious activity",
+                                 "critical", "security", f"{det.label} seen at {z}, {t}.", "behaviour"))
 
         if det.kind == "object" and det.category == "gate_open" and night:
             drafts.append(_Draft(("gate_open", e.entity_id, ep), "R7_GATE_OPEN_NIGHT", "Gate open at night", "high",
