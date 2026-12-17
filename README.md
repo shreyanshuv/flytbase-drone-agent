@@ -63,7 +63,7 @@ describing real frames, the one-line summary, and answering questions through qu
 | `drone_agent/simulator.py` | Scripted 22-hour day (69 frames) + JSON feed IO |
 | `video/process_video.py` | Real clip -> keyframes -> VLM -> feed JSON (run offline once) |
 | `app.py` | Operator dashboard (9 pages): overview, live map, incidents + approvals, search, people & vehicles, activity, drone sources, drills, how it was built; floating Ask-the-agent |
-| `docs/PROMPTS.md` | The prompts used to build this with an AI assistant, and the decisions behind them |
+| `docs/PROMPTS.md` | How I steered the AI assistant: what I asked for at each step, what I caught, and what I decided |
 | `scripts/make_legacy_sample.py` | Generates the legacy-DJI demo source (synthetic .SRT + frame captions) |
 | `tests/test_agent.py` | 39 behaviour tests |
 

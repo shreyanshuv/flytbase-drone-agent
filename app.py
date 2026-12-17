@@ -681,8 +681,8 @@ def page_drill():
 
 def page_process():
     status_strip()
-    page_head("How it was built", "The prompts I gave the AI coding assistant, what it produced, and the decisions "
-                                  "I made along the way.")
+    page_head("How it was built", "How I steered the AI coding assistant: what I asked for at each step, why, "
+                                  "what I caught, and what I decided.")
     st.graphviz_chart("""
 digraph G { rankdir=LR; bgcolor="transparent"; node [shape=box style="rounded,filled" fillcolor="#1a1a1a"
   color="#333333" fontcolor="#e6e6e6" fontname="Helvetica" fontsize=11]; edge [color="#d95b28"];
